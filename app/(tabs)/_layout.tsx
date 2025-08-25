@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Chrome as Home, User, Users } from 'lucide-react-native';
+import { Chrome, User, Users } from 'lucide-react-native';
 
 export default function TabLayout() {
   return (
@@ -28,7 +28,7 @@ export default function TabLayout() {
         options={{
           title: 'Home',
           tabBarIcon: ({ size, color }) => (
-            <Home size={size} color={color} strokeWidth={2} />
+            <Chrome size={size} color={color} strokeWidth={2} />
           ),
         }}
       />

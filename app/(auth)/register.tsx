@@ -1,8 +1,9 @@
 import { Link, router } from 'expo-router';
-import { Eye, EyeOff, Leaf, Lock, Mail, User } from 'lucide-react-native';
+import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
     Alert,
+    Image,
     KeyboardAvoidingView,
     Platform,
     ScrollView,
@@ -14,7 +15,8 @@ import {
 } from 'react-native';
 
 export default function RegisterScreen() {
-  const [name, setName] = useState('');
+  const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -57,10 +59,10 @@ export default function RegisterScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.logoContainer}>
-            <Leaf size={40} color="#22C55E" strokeWidth={2} />
+            <Image source={require('../../assets/images/leafScan.png')} style={{width: 50, height: 50}} />
           </View>
           <Text style={styles.title}>Create Account</Text>
-          <Text style={styles.subtitle}>Join the PlantCare community</Text>
+          <Text style={styles.subtitle}>Join LeafScan to start diagnosing your plants</Text>
         </View>
 
         <View style={styles.form}>
@@ -68,9 +70,21 @@ export default function RegisterScreen() {
             <User size={20} color="#6B7280" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Full name"
-              value={name}
-              onChangeText={setName}
+              placeholder="First name"
+              value={firstName}
+              onChangeText={setFirstName}
+              autoCapitalize="words"
+              autoComplete="name"
+            />
+          </View>
+
+          <View style={styles.inputContainer}>
+            <User size={20} color="#6B7280" style={styles.inputIcon} />
+            <TextInput
+              style={styles.input}
+              placeholder="Last name"
+              value={lastName}
+              onChangeText={setLastName}
               autoCapitalize="words"
               autoComplete="name"
             />
@@ -151,16 +165,23 @@ export default function RegisterScreen() {
 
           <View style={styles.divider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
+            <Text style={styles.dividerText}>Already have an account? </Text>
             <View style={styles.dividerLine} />
           </View>
 
-          <View style={styles.loginContainer}>
+          {/* <View style={styles.loginContainer}>
             <Text style={styles.loginText}>Already have an account? </Text>
             <Link href="/(auth)/login" asChild>
               <TouchableOpacity>
                 <Text style={styles.loginLink}>Sign in</Text>
               </TouchableOpacity>
+            </Link>
+          </View> */}
+          <View>
+            <Link href="/(auth)/login" asChild>
+                <TouchableOpacity style={styles.button}>
+                    <Text style={styles.text}>Sign In Instead</Text>
+                </TouchableOpacity>
             </Link>
           </View>
         </View>
@@ -194,9 +215,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    fontSize: 32,
+    fontSize: 35,
     fontWeight: '700',
-    color: '#1F2937',
+    color: '#388E3C',
     marginBottom: 8,
   },
   subtitle: {
@@ -233,13 +254,13 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   registerButton: {
-    backgroundColor: '#22C55E',
+    backgroundColor: '#388E3C',
     borderRadius: 12,
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
-    shadowColor: '#22C55E',
+    shadowColor: '#388E3C',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -297,5 +318,23 @@ const styles = StyleSheet.create({
     color: '#22C55E',
     fontSize: 16,
     fontWeight: '600',
+  },
+  button: {
+    width: "100%",
+    backgroundColor: "#f3f4f6", // gray-100
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#e5e7eb", // gray-200
+    alignItems: "center",
+  },
+  buttonPressed: {
+    backgroundColor: "#e5e7eb", // hover -> gray-200
+  },
+  text: {
+    color: "#374151", // gray-700
+    fontWeight: "600",
+    fontSize: 16,
   },
 });
