@@ -223,8 +223,7 @@ export default function WeatherScreen() {
     );
   }
 
-  return {
-    ...(locationFailed ? (
+  return locationFailed ? (
       <View style={styles.errorContainer}>
         <Leaf size={48} color="#0C4513" />
         <Text style={styles.errorTitle}>Location Access Failed</Text>
