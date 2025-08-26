@@ -104,7 +104,10 @@ export default function WeatherScreen() {
       setForecastData([]);
       setCurrentData(null);
       setIsError(true);
-      await AsyncStorage.clear();
+      await AsyncStorage.removeItem("manualLocation");
+      await AsyncStorage.removeItem("latitude");
+      await AsyncStorage.removeItem("longitude");
+      await AsyncStorage.removeItem("address");
       console.error("Error loading weather data:", error);
     } finally {
       setLoading(false);
