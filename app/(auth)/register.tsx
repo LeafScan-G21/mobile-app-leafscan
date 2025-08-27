@@ -2,16 +2,16 @@ import { Link, router } from 'expo-router';
 import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
-    Alert,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 
 export default function RegisterScreen() {
@@ -54,7 +54,7 @@ export default function RegisterScreen() {
     }
     try {
         setIsLoading(true);
-        const response = await fetch(`http://192.168.1.189:8000/users/register`, {
+        const response = await fetch(`http://10.10.9.81:8000/users/register`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

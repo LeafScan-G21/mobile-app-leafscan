@@ -1,16 +1,17 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Link, router } from 'expo-router';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
-    Alert,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 
 export default function LoginScreen() {
@@ -27,11 +28,24 @@ export default function LoginScreen() {
 
     setIsLoading(true);
     
-    // TODO: Implement actual authentication
-    setTimeout(() => {
+    try{
+      const response = await fetch(`http://10.10.9.81:8000/users/login`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await response.json();
+      const token = data.access_token;
+      await AsyncStorage.setItem('token', token);
+      router.replace('/(tabs)/');
+    } catch (error) {
+      Alert.alert('Login Failed', 'Invalid email or password');
+      console.error('Login error:', error);
+    } finally {
       setIsLoading(false);
-      router.replace('/(tabs)/account');
-    }, 1000);
+    }
   };
 
   return (

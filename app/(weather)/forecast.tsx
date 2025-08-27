@@ -362,9 +362,9 @@ export default function WeatherScreen() {
           </TouchableOpacity>
         </ScrollView>
       </View>
-    )),
+    );
   };
-}
+
 
 interface WeatherDetailProps {
   icon: React.ReactNode;
