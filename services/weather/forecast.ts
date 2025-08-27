@@ -5,16 +5,11 @@ import { WEATHER_SERVICE_URL } from "@env";
 
 const FORECAST_URL = WEATHER_SERVICE_URL;
 
+export const getWeatherForecast = async (
+  latitude: string | null,
+  longitude: string | null,
+  address: string | null
 ) => {
-  // Ensure at least one location method is provided
-  if (
-    ((latitude == null || latitude === "") || (longitude == null || longitude === "")) &&
-    (address == null || address === "")
-  ) {
-    const errorMsg = "Please provide either both latitude and longitude, or an address.";
-    toast.error(errorMsg);
-    throw new Error(errorMsg);
-  }
   try {
     const response = await axios.get(`${FORECAST_URL}/forecast`, {
       params: { latitude, longitude, address },
