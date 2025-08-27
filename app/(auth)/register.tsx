@@ -25,9 +25,15 @@ export default function RegisterScreen() {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleRegister = async () => {
-    if (!name || !email || !password || !confirmPassword) {
+    if (!firstName || !lastName || !email || !password || !confirmPassword) {
       Alert.alert('Error', 'Please fill in all fields');
       return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        Alert.alert("Error", "Please enter a valid email address");
+        return;
     }
 
     if (password !== confirmPassword) {
@@ -40,15 +46,36 @@ export default function RegisterScreen() {
       return;
     }
 
-    setIsLoading(true);
-    
-    // TODO: Implement actual authentication
-    setTimeout(() => {
-      setIsLoading(false);
-      Alert.alert('Success', 'Account created successfully!', [
-        { text: 'OK', onPress: () => router.replace('/(auth)/login') }
-      ]);
-    }, 1000);
+    const userData = {
+        firstName,
+        lastName,
+        email,
+        password,
+    }
+    try {
+        setIsLoading(true);
+        const response = await fetch(`http://192.168.1.189:8000/users/register`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(userData),
+        });
+
+        const data = await response.json();
+        setIsLoading(false);
+        if (response.ok) {
+            Alert.alert("Success", "Account created successfully");
+            router.replace('/(auth)/login');
+        } else {
+            Alert.alert("Error", data.message || "Failed to create account. Please try again.");
+        }
+    } catch (error) {
+        Alert.alert("Error", "Failed to create account. Please try again.");
+        console.error("Registration error:", error);
+    } finally{
+        setIsLoading(false);
+    }
   };
 
   return (
@@ -144,7 +171,6 @@ export default function RegisterScreen() {
               }
             </TouchableOpacity>
           </View>
-
           <TouchableOpacity 
             style={[styles.registerButton, isLoading && styles.registerButtonDisabled]}
             onPress={handleRegister}
@@ -168,15 +194,6 @@ export default function RegisterScreen() {
             <Text style={styles.dividerText}>Already have an account? </Text>
             <View style={styles.dividerLine} />
           </View>
-
-          {/* <View style={styles.loginContainer}>
-            <Text style={styles.loginText}>Already have an account? </Text>
-            <Link href="/(auth)/login" asChild>
-              <TouchableOpacity>
-                <Text style={styles.loginLink}>Sign in</Text>
-              </TouchableOpacity>
-            </Link>
-          </View> */}
           <View>
             <Link href="/(auth)/login" asChild>
                 <TouchableOpacity style={styles.button}>
