@@ -1,0 +1,8 @@
+// env.d.ts
+declare module "@env" {
+  export const AUTH_SERVICE_URL: string;
+  export const FORUM_SERVICE_URL: string;
+  export const WEATHER_SERVICE_URL: string;
+  export const PREPROCESSING_SERVICE_URL: string;
+  export const PREDICTION_SERVICE_URL: string;
+}
