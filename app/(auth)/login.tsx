@@ -1,8 +1,9 @@
 import { Link, router } from 'expo-router';
-import { Eye, EyeOff, Leaf, Lock, Mail } from 'lucide-react-native';
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
     Alert,
+    Image,
     KeyboardAvoidingView,
     Platform,
     StyleSheet,
@@ -41,10 +42,10 @@ export default function LoginScreen() {
       <View style={styles.content}>
         <View style={styles.header}>
           <View style={styles.logoContainer}>
-            <Leaf size={40} color="#22C55E" strokeWidth={2} />
+            <Image source={require('../../assets/images/leafScan.png')} style={{width: 50, height: 50}} />
           </View>
-          <Text style={styles.title}>PlantCare</Text>
-          <Text style={styles.subtitle}>Diagnose and care for your plants</Text>
+          <Text style={styles.title}>LeafScan</Text>
+          <Text style={styles.subtitle}>Sign in to your LeafScan Account</Text>
         </View>
 
         <View style={styles.form}>
@@ -94,7 +95,7 @@ export default function LoginScreen() {
 
           <View style={styles.divider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>or</Text>
+            <Text style={styles.dividerText}>OR CONTINUE WITH</Text>
             <View style={styles.dividerLine} />
           </View>
 
@@ -106,6 +107,13 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </Link>
           </View>
+          <View style={{marginTop: 20}}>
+            <Link href="/(tabs)/" asChild>
+              <TouchableOpacity style={styles.button}>
+                <Text style={styles.text}>Continue as Guest</Text>
+              </TouchableOpacity>
+            </Link>
+            </View>
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -137,9 +145,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    fontSize: 32,
+    fontSize: 40,
     fontWeight: '700',
-    color: '#1F2937',
+    color: '#388E3C',
     marginBottom: 8,
   },
   subtitle: {
@@ -176,13 +184,13 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   loginButton: {
-    backgroundColor: '#22C55E',
+    backgroundColor: '#388E3C',
     borderRadius: 12,
     height: 56,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
-    shadowColor: '#22C55E',
+    shadowColor: '#388E3C',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -226,5 +234,23 @@ const styles = StyleSheet.create({
     color: '#22C55E',
     fontSize: 16,
     fontWeight: '600',
+  },
+  button: {
+    width: "100%",
+    backgroundColor: "#f3f4f6", // gray-100
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#e5e7eb", // gray-200
+    alignItems: "center",
+  },
+  buttonPressed: {
+    backgroundColor: "#e5e7eb", // hover -> gray-200
+  },
+  text: {
+    color: "#374151", // gray-700
+    fontWeight: "600",
+    fontSize: 16,
   },
 });
