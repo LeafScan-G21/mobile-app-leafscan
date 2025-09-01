@@ -1,0 +1,477 @@
+import { Colors } from "@/constants/Colors";
+import { Spacing } from "@/constants/Spacing";
+import { getUserById } from "@/data/mockData";
+import { getPostById } from "@/services/forum/post";
+import { Post } from "@/types/forum";
+import { router, useLocalSearchParams } from "expo-router";
+import {
+    ArrowDown,
+    ArrowLeft,
+    ArrowUp,
+    Clock,
+    MessageCircle,
+    Share2,
+} from "lucide-react-native";
+import React, { useEffect, useState } from "react";
+import {
+    ActivityIndicator,
+    Image,
+    SafeAreaView,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
+} from "react-native";
+
+export default function PostDetailPage() {
+  const { id } = useLocalSearchParams();
+  const [post, setPost] = useState<Post | null>(null);
+  const [userVote, setUserVote] = useState<"up" | "down" | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const fetchPost = async (postId: string) => {
+      try {
+        setLoading(true);
+        const PostResponse = await getPostById(postId);
+        if (PostResponse.errors) {
+          console.error("Failed to fetch post:", PostResponse.errors);
+        }
+        if (PostResponse.data) {
+          setPost(PostResponse.data);
+        }
+      } catch (error) {
+        console.error("Error fetching post:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (id) {
+      fetchPost(id as string);
+    }
+  }, [id]);
+
+  if (!post && !loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorText}>Post not found</Text>
+          <TouchableOpacity onPress={() => router.back()}>
+            <Text style={styles.backLink}>Go back</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.errorContainer}>
+          <ActivityIndicator size="large" color={Colors.primary} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const author = getUserById(post?.author_id || "unknown");
+  const timeAgo = getTimeAgo(post?.created_at || new Date().toISOString());
+
+  const handleVote = (type: "up" | "down") => {
+    if (userVote === type) {
+      setUserVote(null);
+    } else {
+      setUserVote(type);
+    }
+  };
+
+  if (post) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScrollView
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.header}>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => router.back()}
+              activeOpacity={0.7}
+            >
+              <ArrowLeft size={24} color={Colors.text} />
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.shareButton} activeOpacity={0.7}>
+              <Share2 size={24} color={Colors.text} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.content}>
+            <View style={styles.authorSection}>
+              {author?.profile_picture && (
+                <Image
+                  source={{ uri: author.profile_picture }}
+                  style={styles.avatar}
+                />
+              )}
+              <View style={styles.authorInfo}>
+                <Text style={styles.authorName}>
+                  {author
+                    ? `${author.first_name} ${author.last_name}`
+                    : "Unknown User"}
+                </Text>
+                <View style={styles.timeContainer}>
+                  <Clock size={14} color={Colors.textLight} />
+                  <Text style={styles.time}>{timeAgo}</Text>
+                </View>
+              </View>
+            </View>
+
+            <Text style={styles.title}>{post.title}</Text>
+
+            <View style={styles.plantInfo}>
+              <View style={styles.plantBadge}>
+                <Text style={styles.plantName}>{post.plant_name}</Text>
+              </View>
+            </View>
+
+            {post.image_urls && post.image_urls.length > 0 && (
+              <Image
+                source={{ uri: post.image_urls[0] }}
+                style={styles.postImage}
+              />
+            )}
+
+            <Text style={styles.postContent}>{post.content}</Text>
+
+            {post.tags && post.tags.length > 0 && (
+              <View style={styles.tagsContainer}>
+                <Text style={styles.tagsTitle}>Tags:</Text>
+                <View style={styles.tags}>
+                  {post.tags.map((tag, index) => (
+                    <View key={index} style={styles.tag}>
+                      <Text style={styles.tagText}>#{tag}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+
+            <View style={styles.actionsContainer}>
+              <View style={styles.voteContainer}>
+                <TouchableOpacity
+                  style={[
+                    styles.voteButton,
+                    styles.upvoteButton,
+                    userVote === "up" && styles.voteButtonActive,
+                  ]}
+                  onPress={() => handleVote("up")}
+                  activeOpacity={0.7}
+                >
+                  <ArrowUp
+                    size={20}
+                    color={
+                      userVote === "up" ? Colors.surface : Colors.textSecondary
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.voteText,
+                      userVote === "up" && styles.voteTextActive,
+                    ]}
+                  >
+                    {post.upvote_count + (userVote === "up" ? 1 : 0)}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.voteButton,
+                    styles.downvoteButton,
+                    userVote === "down" && styles.voteButtonActiveDown,
+                  ]}
+                  onPress={() => handleVote("down")}
+                  activeOpacity={0.7}
+                >
+                  <ArrowDown
+                    size={20}
+                    color={
+                      userVote === "down"
+                        ? Colors.surface
+                        : Colors.textSecondary
+                    }
+                  />
+                  <Text
+                    style={[
+                      styles.voteText,
+                      userVote === "down" && styles.voteTextActive,
+                    ]}
+                  >
+                    {post.downvote_count + (userVote === "down" ? 1 : 0)}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                style={styles.commentButton}
+                activeOpacity={0.7}
+              >
+                <MessageCircle size={20} color={Colors.textSecondary} />
+                <Text style={styles.commentText}>
+                  {post.comment_count} comments
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.viewCommentsButton}
+                onPress={() =>
+                  router.push({
+                    pathname: "/(forum)/comments/[id]",
+                    params: { id: post._id },
+                  })
+                }
+                activeOpacity={0.7}
+              >
+                <Text style={styles.viewCommentsText}>View Comments</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+}
+
+function getTimeAgo(dateString: string): string {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+  if (diffInSeconds < 60) return "just now";
+  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
+  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
+  if (diffInSeconds < 604800)
+    return `${Math.floor(diffInSeconds / 86400)}d ago`;
+  return `${Math.floor(diffInSeconds / 604800)}w ago`;
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: Spacing.md,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.sm,
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.surface,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: Colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  shareButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.surface,
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: Colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  content: {
+    paddingHorizontal: Spacing.md,
+  },
+  authorSection: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: Spacing.md,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: Spacing.md,
+  },
+  authorInfo: {
+    flex: 1,
+  },
+  authorName: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: Colors.text,
+    marginBottom: 4,
+  },
+  timeContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  time: {
+    fontSize: 14,
+    color: Colors.textLight,
+    marginLeft: 4,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: Colors.text,
+    lineHeight: 32,
+    marginBottom: Spacing.md,
+  },
+  plantInfo: {
+    marginBottom: Spacing.md,
+  },
+  plantBadge: {
+    backgroundColor: Colors.primaryLight,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: 20,
+    alignSelf: "flex-start",
+  },
+  plantName: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: Colors.surface,
+  },
+  postImage: {
+    width: "100%",
+    height: 240,
+    borderRadius: 16,
+    marginBottom: Spacing.md,
+  },
+  postContent: {
+    fontSize: 16,
+    color: Colors.text,
+    lineHeight: 24,
+    marginBottom: Spacing.lg,
+  },
+  tagsContainer: {
+    marginBottom: Spacing.lg,
+  },
+  tagsTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: Colors.text,
+    marginBottom: Spacing.sm,
+  },
+  tags: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  tag: {
+    backgroundColor: Colors.surfaceSecondary,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 6,
+    borderRadius: 16,
+    marginRight: Spacing.sm,
+    marginBottom: Spacing.sm,
+  },
+  tagText: {
+    fontSize: 13,
+    color: Colors.primary,
+    fontWeight: "600",
+  },
+  actionsContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: Spacing.md,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: Colors.border,
+    marginBottom: Spacing.lg,
+  },
+  voteContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  voteButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: 20,
+    marginRight: Spacing.sm,
+  },
+  upvoteButton: {
+    backgroundColor: Colors.surfaceSecondary,
+  },
+  downvoteButton: {
+    backgroundColor: Colors.surfaceSecondary,
+  },
+  voteButtonActive: {
+    backgroundColor: Colors.primary,
+  },
+  voteButtonActiveDown: {
+    backgroundColor: Colors.error,
+  },
+  voteText: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    marginLeft: 6,
+    fontWeight: "600",
+  },
+  voteTextActive: {
+    color: Colors.surface,
+  },
+  commentButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    backgroundColor: Colors.surfaceSecondary,
+    borderRadius: 20,
+  },
+  commentText: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+    marginLeft: 6,
+    fontWeight: "600",
+  },
+  viewCommentsButton: {
+    backgroundColor: Colors.primary,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
+    borderRadius: 20,
+  },
+  viewCommentsText: {
+    fontSize: 14,
+    color: Colors.surface,
+    fontWeight: "700",
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: Spacing.lg,
+  },
+  errorText: {
+    fontSize: 24,
+    fontWeight: "600",
+    color: Colors.text,
+    marginBottom: Spacing.md,
+  },
+  backLink: {
+    fontSize: 16,
+    color: Colors.primary,
+    fontWeight: "600",
+  },
+});

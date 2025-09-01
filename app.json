@@ -1,11 +1,13 @@
 {
   "expo": {
     "name": "LeafScan",
-    "slug": "LeafScan",
+    "slug": "leafscan",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
+    "owner": "pulindu1",
     "userInterfaceStyle": "automatic",
+    "scheme": "leafscan",
     "splash": {
       "image": "./assets/images/splash.png",
       "resizeMode": "contain",
@@ -18,10 +20,19 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "package": "com.leafscan.app"
     },
     "web": {
       "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-web-browser"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "b8373d63-8a1d-4ab7-9515-e6967febc3ff"
+      }
     }
   }
 }

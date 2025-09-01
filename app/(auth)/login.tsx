@@ -1,7 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as AuthSession from 'expo-auth-session';
+import * as Google from "expo-auth-session/providers/google";
 import { Link, router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
@@ -13,6 +15,8 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { supabase } from '../../lib/supabase';
+WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -27,26 +31,53 @@ export default function LoginScreen() {
     }
 
     setIsLoading(true);
-    
-    try{
-      const response = await fetch(`http://10.10.9.81:8000/users/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await response.json();
-      const token = data.access_token;
-      await AsyncStorage.setItem('token', token);
-      router.replace('/(tabs)/');
-    } catch (error) {
-      Alert.alert('Login Failed', 'Invalid email or password');
-      console.error('Login error:', error);
-    } finally {
+    const {error} = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) {
+      Alert.alert('Login Error', error.message);
       setIsLoading(false);
+      return;
     }
+    Alert.alert("Success", "Account created successfully");
+    router.replace('/(tabs)/');
+    setIsLoading(false);
   };
+
+  const redirectUri = AuthSession.makeRedirectUri({
+    useProxy: true,
+  });
+
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    expoClientId: "648742039986-6rjnfu8l267m4eqmna2dmbji4h9m6ghj.apps.googleusercontent.com",
+    androidClientId: "648742039986-ib6rp221arsfburjn30qqtibrkgvko1a.apps.googleusercontent.com",
+    webClientId: "648742039986-6rjnfu8l267m4eqmna2dmbji4h9m6ghj.apps.googleusercontent.com",
+    redirectUri,
+  });
+
+  useEffect(() => {
+    const exchangeToken = async () => {
+      if (response?.type === "success" && response.authentication) {
+        const { accessToken } = response.authentication;
+
+        const { data, error } = await supabase.auth.signInWithIdToken({
+          provider: "google",
+          token: accessToken,
+        });
+
+        if (error) {
+          console.log("Supabase sign-in error:", error.message);
+        } else {
+          console.log("Signed in with Google:", data?.user);
+        }
+      }
+    };
+
+    exchangeToken();
+  }, [response]);
+
+
 
   return (
     <KeyboardAvoidingView 
@@ -105,6 +136,14 @@ export default function LoginScreen() {
             <Text style={styles.loginButtonText}>
               {isLoading ? 'Signing in...' : 'Sign In'}
             </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.googleButton}
+            onPress={() => { promptAsync(); }}
+          >
+            <Image source={require('../../assets/images/google.png')} style={styles.googleIcon} />
+            <Text style={styles.googleButtonText}>Sign up with Google</Text>
           </TouchableOpacity>
 
           <View style={styles.divider}>
@@ -267,4 +306,26 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: 16,
   },
+
+  googleButton: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: '#FFFFFF',
+  borderRadius: 12,
+  height: 56,
+  marginTop: 16,
+  borderWidth: 1,
+  borderColor: '#E5E7EB',
+},
+googleIcon: {
+  width: 24,
+  height: 24,
+  marginRight: 12,
+},
+googleButtonText: {
+  color: '#374151',
+  fontSize: 16,
+  fontWeight: '600',
+},
 });
