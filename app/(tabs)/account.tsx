@@ -1,31 +1,17 @@
+import { supabase } from '@/lib/supabase';
 import { router } from 'expo-router';
 import { Bell, Camera, ChevronRight, CircleHelp as HelpCircle, LogOut, MapPin, Settings, Shield, User } from 'lucide-react-native';
 import React from 'react';
 import {
-    Alert,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
 
 export default function AccountScreen() {
-  const handleLogout = () => {
-    Alert.alert(
-      'Sign Out',
-      'Are you sure you want to sign out?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Sign Out', 
-          style: 'destructive',
-          onPress: () => router.replace('/(auth)/login')
-        }
-      ]
-    );
-  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -97,7 +83,7 @@ export default function AccountScreen() {
           </View>
         </View>
 
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+        <TouchableOpacity style={styles.logoutButton} onPress={() => supabase.auth.signOut().then(() => router.replace('/(auth)/login'))}>
           <LogOut size={20} color="#EF4444" strokeWidth={2} />
           <Text style={styles.logoutText}>Sign Out</Text>
         </TouchableOpacity>

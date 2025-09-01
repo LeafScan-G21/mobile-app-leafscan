@@ -39,8 +39,7 @@ export default function TabLayout() {
           tabBarIcon: ({ size, color }) => (
             <Users size={size} color={color} strokeWidth={2} />
           ),
-        }}
-      />
+        }} />
       <Tabs.Screen
         name="account"
         options={{

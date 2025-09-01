@@ -1,3 +1,4 @@
+import * as AuthSession from 'expo-auth-session';
 import { Link, router } from 'expo-router';
 import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react-native';
 import React, { useState } from 'react';
@@ -13,6 +14,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { supabase } from '../../lib/supabase';
 
 export default function RegisterScreen() {
   const [firstName, setFirstName] = useState('');
@@ -46,35 +48,46 @@ export default function RegisterScreen() {
       return;
     }
 
-    const userData = {
-        firstName,
-        lastName,
-        email,
-        password,
-    }
-    try {
-        setIsLoading(true);
-        const response = await fetch(`http://10.10.9.81:8000/users/register`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(userData),
-        });
+    setIsLoading(true);
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          first_name: firstName,
+          last_name: lastName,
+        },
+      },
+    });
 
-        const data = await response.json();
-        setIsLoading(false);
-        if (response.ok) {
-            Alert.alert("Success", "Account created successfully");
-            router.replace('/(auth)/login');
-        } else {
-            Alert.alert("Error", data.message || "Failed to create account. Please try again.");
-        }
-    } catch (error) {
-        Alert.alert("Error", "Failed to create account. Please try again.");
-        console.error("Registration error:", error);
-    } finally{
-        setIsLoading(false);
+    if (error) {
+      Alert.alert('Registration Error', error.message);
+      setIsLoading(false);
+      return;
+    } else if (!data.session) {
+      Alert.alert('Success', 'Please check your email to confirm your account');
+      setIsLoading(false);
+      router.replace('/(auth)/login');
+      return;
+    }
+    setIsLoading(false);
+  };
+
+  const signInWithGoogle = async () => {
+    try {
+      const redirectUri = AuthSession.makeRedirectUri();
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: redirectUri,
+        },
+      });
+      if (error) {
+        Alert.alert('Error', "Failed to sign in with Google: " + error.message);
+        return;
+      }
+    } catch (error: Error | any) {
+      Alert.alert('Error', "An unexpected error occurred: " + error.message);
     }
   };
 
@@ -179,6 +192,14 @@ export default function RegisterScreen() {
             <Text style={styles.registerButtonText}>
               {isLoading ? 'Creating Account...' : 'Create Account'}
             </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.googleButton}
+            onPress={signInWithGoogle}
+          >
+            <Image source={require('../../assets/images/google.png')} style={styles.googleIcon} />
+            <Text style={styles.googleButtonText}>Sign up with Google</Text>
           </TouchableOpacity>
 
           <View style={styles.termsContainer}>
@@ -354,4 +375,25 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     fontSize: 16,
   },
+  googleButton: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: '#FFFFFF',
+  borderRadius: 12,
+  height: 56,
+  marginTop: 16,
+  borderWidth: 1,
+  borderColor: '#E5E7EB',
+},
+googleIcon: {
+  width: 24,
+  height: 24,
+  marginRight: 12,
+},
+googleButtonText: {
+  color: '#374151',
+  fontSize: 16,
+  fontWeight: '600',
+},
 });
