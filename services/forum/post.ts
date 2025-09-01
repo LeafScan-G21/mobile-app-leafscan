@@ -2,8 +2,9 @@ import axios from "axios";
 //import qs from "qs";
 import { PostCreateSchema, PostUpdateSchema } from "@/types/forum";
 // eslint-disable-next-line import/no-unresolved
-
-const FORUM_URL = "http://10.10.9.81:8003";
+import { FORUM_SERVICE_URL } from "@env";
+import { Alert } from "react-native";
+const FORUM_URL = FORUM_SERVICE_URL;
 
 export const getLatestPosts = async (start: number, limit: number) => {
   try {
@@ -18,7 +19,7 @@ export const getLatestPosts = async (start: number, limit: number) => {
     return response.data;
   } catch (error) {
     console.error("Error fetching latest posts:", error);
-    throw error;
+    // throw error;
   }
 };
 
@@ -33,7 +34,7 @@ export const getLatestPostCount = async () => {
     return response.data;
   } catch (error) {
     console.error("Error fetching latest post count:", error);
-    throw error;
+    //throw error;
   }
 };
 
@@ -45,12 +46,12 @@ export const createPost = async (postData: PostCreateSchema) => {
         "Content-Type": "application/json",
       },
     });
-    //toast.success("Post created successfully!");
+    Alert.alert("Post created successfully!");
     return response.data;
   } catch (error) {
     console.error("Error creating post:", error);
-    //toast.error("Failed to create post");
-    throw error;
+    Alert.alert("Failed to create post");
+    //throw error;
   }
 };
 
@@ -65,8 +66,8 @@ export const getPostById = async (postId: string) => {
     return response.data;
   } catch (error) {
     console.error("Error fetching post by ID:", error);
-    //toast.error("Failed to fetch post");
-    throw error;
+    Alert.alert("Failed to fetch post");
+    //throw error;
   }
 };
 
@@ -82,12 +83,12 @@ export const updatePost = async (
         "Content-Type": "application/json",
       },
     });
-    //toast.success("Post updated successfully!");
+    Alert.alert("Post updated successfully!");
     return response.data;
   } catch (error) {
     console.error("Error updating post:", error);
-    //toast.error("Failed to update post");
-    throw error;
+    Alert.alert("Failed to update post");
+    // throw error;
   }
 };
 
@@ -100,19 +101,24 @@ export const deletePost = async (postId: string) => {
         "Content-Type": "application/json",
       },
     });
-    //toast.success("Post deleted successfully!");
+    Alert.alert("Post deleted successfully!");
     return response.data;
   } catch (error) {
     console.error("Error deleting post:", error);
-    //toast.error("Failed to delete post");
-    throw error;
+    Alert.alert("Failed to delete post");
+    //throw error;
   }
 };
 
 export const uploadpostImages = async (images: any[]) => {
   const formData = new FormData();
-  images.forEach((image) => {
-    formData.append("images", image);
+
+  images.forEach((img, index) => {
+    formData.append("images", {
+      uri: img.uri,
+      type: img.type || "image/jpeg",
+      name: img.fileName || `image_${index}.jpg`,
+    } as any);
   });
 
   try {
@@ -122,11 +128,11 @@ export const uploadpostImages = async (images: any[]) => {
         "Content-Type": "multipart/form-data",
       },
     });
+
     return response.data;
   } catch (error) {
     console.error("Error uploading post images:", error);
-    //toast.error("Failed to upload images");
-    throw error;
+    Alert.alert("Failed to upload images");
   }
 };
 
@@ -139,12 +145,13 @@ export const deletePostImages = async (image_urls: string[]) => {
         "Content-Type": "application/json",
       },
     });
-    //#//toast.success("Images deleted successfully!");
+    //#Alert.alert("Images deleted successfully!");
     return response.data;
   } catch (error) {
     console.error("Error deleting post images:", error);
-    //toast.error("Failed to delete images");
-    throw error;
+    Alert.alert("Failed to delete images");
+    Alert.alert("Failed to delete images");
+    //throw error;
   }
 };
 
@@ -164,8 +171,8 @@ export const searchPosts = async (
     return response.data;
   } catch (error) {
     console.error("Error searching posts:", error);
-    //toast.error("Failed to search posts");
-    throw error;
+    Alert.alert("Failed to search posts");
+    //throw error;
   }
 };
 
@@ -181,8 +188,8 @@ export const getSearchPostCount = async (query: string) => {
     return response.data;
   } catch (error) {
     console.error("Error fetching search post count:", error);
-    //toast.error("Failed to fetch search post count");
-    throw error;
+    Alert.alert("Failed to fetch search post count");
+    //throw error;
   }
 };
 
@@ -202,8 +209,8 @@ export const deepSearchPosts = async (
     return response.data;
   } catch (error) {
     console.error("Error deep searching posts:", error);
-    //toast.error("Failed to deep search posts");
-    throw error;
+    Alert.alert("Failed to deep search posts");
+    //throw error;
   }
 };
 
@@ -219,8 +226,8 @@ export const getDeepSearchPostCount = async (query: string) => {
     return response.data;
   } catch (error) {
     console.error("Error fetching deep search post count:", error);
-    //toast.error("Failed to fetch deep search post count");
-    throw error;
+    Alert.alert("Failed to fetch deep search post count");
+    //throw error;
   }
 };
 
@@ -237,7 +244,7 @@ export const getRelatedPosts = async (tags: string[], plant_name: string) => {
     return response.data;
   } catch (error) {
     console.error("Error fetching related posts:", error);
-    //toast.error("Failed to fetch related posts");
-    throw error;
+    Alert.alert("Failed to fetch related posts");
+    //throw error;
   }
 };

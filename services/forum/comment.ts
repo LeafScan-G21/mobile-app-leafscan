@@ -1,9 +1,10 @@
-// eslint-disable-next-line import/no-unresolved
+/* eslint-disable import/no-unresolved */
+import { CommentCreateSchema } from "@/types/forum";
+import { FORUM_SERVICE_URL } from "@env";
 import axios from "axios";
+const FORUM_URL = FORUM_SERVICE_URL;
 
-const FORUM_URL = "http://10.10.9.81:8003";
-
-export const addComment = async (commentData: string) => {
+export const addComment = async (commentData: CommentCreateSchema) => {
   try {
     const response = await axios.post(`${FORUM_URL}/comment`, commentData, {
       withCredentials: true,
@@ -14,7 +15,7 @@ export const addComment = async (commentData: string) => {
     return response.data;
   } catch (error) {
     console.error("Error adding comment:", error);
-    throw error;
+    //throw error;
   }
 };
 
@@ -35,7 +36,7 @@ export const getCommentsByPostId = async (postId: string) => {
 export const deleteComment = async (commentId: string) => {
   try {
     const response = await axios.delete(`${FORUM_URL}/comment/${commentId}`, {
-      params: { user_id: localStorage.getItem("user_id") || "currentUserId" }, // replace with actual user ID
+      params: { user_id: localStorage.getItem("user_id") || "testUser" }, // replace with actual user ID
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
@@ -44,7 +45,7 @@ export const deleteComment = async (commentId: string) => {
     return response.data;
   } catch (error) {
     console.error("Error deleting comment:", error);
-    throw error;
+    //throw error;
   }
 };
 
@@ -54,7 +55,7 @@ export const updateComment = async (commentId: string, content: string) => {
       `${FORUM_URL}/comment/${commentId}`,
       { content },
       {
-        params: { user_id: localStorage.getItem("user_id") || "currentUserId" }, // replace with actual user ID
+        params: { user_id: localStorage.getItem("user_id") || "testUser" }, // replace with actual user ID
         withCredentials: true,
         headers: {
           "Content-Type": "application/json",
@@ -64,6 +65,6 @@ export const updateComment = async (commentId: string, content: string) => {
     return response.data;
   } catch (error) {
     console.error("Error updating comment:", error);
-    throw error;
+    //throw error;
   }
 };

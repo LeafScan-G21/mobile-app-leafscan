@@ -1,27 +1,33 @@
+import DeletePostModal from "@/components/forum/modals/DeletePost";
+import EditPostModal from "@/components/forum/modals/EditPost";
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
 import { getUserById } from "@/data/mockData";
-import { getPostById } from "@/services/forum/post";
+import { deletePost, getPostById } from "@/services/forum/post";
 import { Post } from "@/types/forum";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
 import {
-    ArrowDown,
-    ArrowLeft,
-    ArrowUp,
-    Clock,
-    MessageCircle,
-    Share2,
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Clock,
+  Edit2,
+  MessageCircle,
+  Share2,
+  Trash,
 } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Image,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Image,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function PostDetailPage() {
@@ -29,6 +35,20 @@ export default function PostDetailPage() {
   const [post, setPost] = useState<Post | null>(null);
   const [userVote, setUserVote] = useState<"up" | "down" | null>(null);
   const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [mode, setMode] = useState<"edit" | "delete" | null>(null);
+  const [currUserId, setCurrUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchUserId = async () => {
+      const userId = await AsyncStorage.getItem("user_id");
+      if (!userId || userId === "undefined") {
+        return;
+      }
+      setCurrUserId(userId);
+    };
+    fetchUserId();
+  }, []);
 
   useEffect(() => {
     const fetchPost = async (postId: string) => {
@@ -52,6 +72,23 @@ export default function PostDetailPage() {
     }
   }, [id]);
 
+  const handleDeletion = async () => {
+    if (!post || !post._id) {
+      Alert.alert("No post to delete");
+    }
+    try {
+      const deleteResponse = await deletePost(post?._id!);
+      console.log(deleteResponse);
+      if (deleteResponse?.errors) {
+        Alert.alert("Error Deleting Post");
+      } else {
+        router.replace("/(forum)/");
+      }
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Error Deleting Post");
+    }
+  };
   if (!post && !loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -63,6 +100,26 @@ export default function PostDetailPage() {
         </View>
       </SafeAreaView>
     );
+  }
+
+  if (modalOpen && post) {
+    if (mode === "edit") {
+      return (
+        <EditPostModal
+          visible={modalOpen}
+          onClose={() => setModalOpen(false)}
+          post={post!}
+        />
+      );
+    } else if (mode === "delete") {
+      return (
+        <DeletePostModal
+          visible={modalOpen}
+          onClose={() => setModalOpen(false)}
+          onDelete={handleDeletion}
+        />
+      );
+    }
   }
 
   if (loading) {
@@ -128,6 +185,32 @@ export default function PostDetailPage() {
             </View>
 
             <Text style={styles.title}>{post.title}</Text>
+            {currUserId === post.author_id ||
+              (true && (
+                <View style={styles.actionButtons}>
+                  <TouchableOpacity
+                    style={styles.actionButton}
+                    onPress={() => {
+                      setModalOpen(true);
+                      setMode("edit");
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Edit2 size={20} color={Colors.primary} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.actionButton}
+                    onPress={() => {
+                      setModalOpen(true);
+                      setMode("delete");
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Trash size={20} color={Colors.error} />
+                  </TouchableOpacity>
+                </View>
+              ))}
 
             <View style={styles.plantInfo}>
               <View style={styles.plantBadge}>
@@ -473,5 +556,26 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: Colors.primary,
     fontWeight: "600",
+  },
+  actionButtons: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    flexDirection: "row",
+    gap: 10,
+  },
+  actionButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.surface,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 10,
+    shadowColor: Colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
 });

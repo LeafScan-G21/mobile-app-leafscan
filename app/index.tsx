@@ -3,7 +3,6 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
-
 export default function Index() {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -16,23 +15,27 @@ export default function Index() {
       setLoading(false);
     });
 
-  const {data: authListener} = supabase.auth.onAuthStateChange((event, session) => {
-    if (session)  {
-      router.replace("/(tabs)/");
-    } else {
-      router.replace("/(auth)/login");
-    }
-  });
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (session) {
+          router.replace("/(tabs)/");
+        } else {
+          router.replace("/(auth)/login");
+        }
+      }
+    );
 
-  return () => {
+    return () => {
       authListener?.subscription.unsubscribe();
     };
   }, []);
 
   if (loading) {
-    return (<View style={styles.container}>
-      <ActivityIndicator size="large" color="#22C55E" />
-    </View>);
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator size="large" color="#22C55E" />
+      </View>
+    );
   }
 
   return <View style={styles.container} />;

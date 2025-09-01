@@ -1,7 +1,7 @@
 import axios from "axios";
 // eslint-disable-next-line import/no-unresolved
-
-const FORUM_URL = "http://10.10.9.81:8003";
+import { FORUM_SERVICE_URL } from "@env";
+const FORUM_URL = FORUM_SERVICE_URL;
 export const addPostVote = async (postId: string, vote_type: number) => {
   try {
     const response = await axios.post(
@@ -74,7 +74,7 @@ export const hasVotedOnPost = async (postId: string) => {
   try {
     const response = await axios.get(`${FORUM_URL}/vote/check`, {
       params: {
-        user_id: localStorage.getItem("user_id") || "currentUserId", // replace with actual user ID
+        user_id: localStorage.getItem("user_id") || "testUser", // replace with actual user ID
         target_type: "post",
         target_id: postId,
       },
