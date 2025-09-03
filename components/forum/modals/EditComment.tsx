@@ -22,7 +22,7 @@ const EditCommentModal = ({
   content: string;
   visible: boolean;
   onClose: () => void;
-  onSuccess: (newComment: string) => void;
+  onSuccess: (id: string, newComment: string) => void;
 }) => {
   const [editedContent, setEditedContent] = useState(content);
 
@@ -45,7 +45,7 @@ const EditCommentModal = ({
       Alert.alert("Failed to update comment. Please try again.");
       return;
     }
-    onSuccess(editedContent);
+    onSuccess(commentId, editedContent);
     onClose();
   };
 

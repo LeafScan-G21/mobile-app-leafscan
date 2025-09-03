@@ -17,6 +17,7 @@ import React, { useRef, useState } from "react";
 import {
   Alert,
   FlatList,
+  Image,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
@@ -80,8 +81,11 @@ export default function CreatePostPage() {
     let updatedForm: PostCreateSchema = { ...newPost };
     if (images && images.length > 0) {
       const uploadResponse = await uploadpostImages(images);
+      if (!uploadResponse) {
+        setIsSubmitting(false);
+      }
       console.log("Image upload response:", uploadResponse.data);
-      if (uploadResponse.errors) {
+      if (uploadResponse?.errors) {
         console.error("Image upload errors:", uploadResponse.errors);
         Alert.alert("Failed to upload images");
         setIsSubmitting(false);
@@ -396,9 +400,10 @@ export default function CreatePostPage() {
                   keyExtractor={(item, index) => index.toString()}
                   renderItem={({ item, index }) => (
                     <View style={styles.imagePreview}>
-                      <Text style={styles.imagePlaceholder}>
-                        Image {index + 1}
-                      </Text>
+                      <Image
+                        source={{ uri: item.uri }}
+                        style={{ width: 100, height: 100, borderRadius: 8 }}
+                      />
                       <TouchableOpacity
                         style={styles.removeImageButton}
                         onPress={() => {

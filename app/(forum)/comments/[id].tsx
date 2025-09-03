@@ -1,8 +1,9 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import CommentCard from "@/components/forum/CommentCard";
 import DeleteCommentModal from "@/components/forum/modals/DeleteComment";
 import EditCommentModal from "@/components/forum/modals/EditComment";
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
-import { getUserById } from "@/data/mockData";
 import {
   addComment,
   deleteComment,
@@ -12,21 +13,12 @@ import { getPostById } from "@/services/forum/post";
 import { Comment, CommentCreateSchema, Post } from "@/types/forum";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowUp,
-  Clock,
-  Edit3,
-  Send,
-  Trash2,
-} from "lucide-react-native";
+import { ArrowLeft, Send } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Image,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
@@ -127,73 +119,13 @@ export default function CommentsPage() {
   };
 
   const renderComment = ({ item }: { item: Comment }) => {
-    const author = getUserById(item.author_id);
-    const timeAgo = getTimeAgo(item.created_at);
-
     return (
-      <View style={styles.commentCard}>
-        <View style={styles.commentHeader}>
-          <View style={styles.commentAuthor}>
-            {author?.profile_picture && (
-              <Image
-                source={{ uri: author.profile_picture }}
-                style={styles.commentAvatar}
-              />
-            )}
-            <View style={styles.commentAuthorInfo}>
-              <Text style={styles.commentAuthorName}>
-                {author
-                  ? `${author.first_name} ${author.last_name}`
-                  : "Unknown User"}
-              </Text>
-              <View style={styles.commentTimeContainer}>
-                <Clock size={12} color={Colors.textLight} />
-                <Text style={styles.commentTime}>{timeAgo}</Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        <Text style={styles.commentContent}>{item.content}</Text>
-
-        <View style={styles.commentActions}>
-          <TouchableOpacity
-            style={styles.commentVoteButton}
-            activeOpacity={0.7}
-          >
-            <ArrowUp size={16} color={Colors.textSecondary} />
-            <Text style={styles.commentVoteText}>{item.upvote_count}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.commentVoteButton}
-            activeOpacity={0.7}
-          >
-            <ArrowDown size={16} color={Colors.textSecondary} />
-            <Text style={styles.commentVoteText}>{item.downvote_count}</Text>
-          </TouchableOpacity>
-          {currUserId === item.author_id && (
-            <View>
-              <TouchableOpacity
-                style={styles.commentActionButton}
-                activeOpacity={0.7}
-                onPress={() => handleModalOpen("edit", item)}
-              >
-                <Edit3 size={16} color={Colors.primary} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.commentActionButton}
-                activeOpacity={0.7}
-                onPress={() => handleModalOpen("delete", item)}
-              >
-                <Trash2
-                  size={16}
-                  color={Colors.error || Colors.textSecondary}
-                />
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-      </View>
+      <CommentCard
+        item={item}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        onVote={handleVote}
+      />
     );
   };
 
@@ -212,10 +144,57 @@ export default function CommentsPage() {
     </View>
   );
 
-  const handleModalOpen = (type: "edit" | "delete", comment: Comment) => {
-    setAction(type);
-    setModalOpen(true);
-    setSelectedComment(comment);
+  const handleEdit = (editedId: string, newContent: string) => {
+    setComments((prevComments) =>
+      prevComments.map((comment) =>
+        comment._id === editedId
+          ? {
+              ...comment,
+              content: newContent,
+            }
+          : comment
+      )
+    );
+  };
+
+  const handleDelete = (deletedId: string) => {
+    setComments(comments.filter((comment) => comment._id !== deletedId));
+  };
+
+  const handleVote = (
+    commentId: string,
+    oldVoteType: number,
+    newVoteType: number
+  ) => {
+    setComments((prevComments) =>
+      prevComments.map((comment) =>
+        comment._id === commentId
+          ? {
+              ...comment,
+              upvote_count:
+                newVoteType === 1
+                  ? Math.max(
+                      comment.upvote_count + (oldVoteType === 1 ? -1 : 1),
+                      0
+                    )
+                  : Math.max(
+                      comment.upvote_count - (oldVoteType === 1 ? 1 : 0),
+                      0
+                    ),
+              downvote_count:
+                newVoteType === 0
+                  ? Math.max(
+                      comment.downvote_count + (oldVoteType === 0 ? -1 : 1),
+                      0
+                    )
+                  : Math.max(
+                      comment.downvote_count - (oldVoteType === 0 ? 1 : 0),
+                      0
+                    ),
+            }
+          : comment
+      )
+    );
   };
 
   if (!post && !loading) {

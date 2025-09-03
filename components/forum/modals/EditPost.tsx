@@ -144,7 +144,7 @@ const EditPostModal = ({
       if (updateResponse.data) {
         ////toast.success("Post updated successfully!");
         onClose();
-        window.location.reload(); // Reload to reflect changes
+        // window.location.reload(); // Reload to reflect changes
       }
     } catch (error) {
       console.error("Error saving post:", error);

@@ -5,7 +5,7 @@ interface DeletePostModalProps {
   visible: boolean;
   onClose: () => void;
   onDelete: () => void;
-  postTitle?: string;
+  postTitle: string;
 }
 
 const DeletePostModal: React.FC<DeletePostModalProps> = ({

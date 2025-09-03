@@ -1,6 +1,7 @@
 /* eslint-disable import/no-unresolved */
 import { CommentCreateSchema } from "@/types/forum";
 import { FORUM_SERVICE_URL } from "@env";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 const FORUM_URL = FORUM_SERVICE_URL;
 
@@ -36,7 +37,9 @@ export const getCommentsByPostId = async (postId: string) => {
 export const deleteComment = async (commentId: string) => {
   try {
     const response = await axios.delete(`${FORUM_URL}/comment/${commentId}`, {
-      params: { user_id: localStorage.getItem("user_id") || "testUser" }, // replace with actual user ID
+      params: {
+        user_id: (await AsyncStorage.getItem("user_id")) || "testUser",
+      }, // replace with actual user ID
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
@@ -55,7 +58,9 @@ export const updateComment = async (commentId: string, content: string) => {
       `${FORUM_URL}/comment/${commentId}`,
       { content },
       {
-        params: { user_id: localStorage.getItem("user_id") || "testUser" }, // replace with actual user ID
+        params: {
+          user_id: (await AsyncStorage.getItem("user_id")) || "testUser",
+        }, // replace with actual user ID
         withCredentials: true,
         headers: {
           "Content-Type": "application/json",

@@ -4,6 +4,12 @@ import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
 import { getUserById } from "@/data/mockData";
 import { deletePost, getPostById } from "@/services/forum/post";
+import {
+  addPostVote,
+  hasVotedOnPost,
+  removePostVote,
+  togglePostVote,
+} from "@/services/forum/vote";
 import { Post } from "@/types/forum";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
@@ -33,11 +39,119 @@ import {
 export default function PostDetailPage() {
   const { id } = useLocalSearchParams();
   const [post, setPost] = useState<Post | null>(null);
-  const [userVote, setUserVote] = useState<"up" | "down" | null>(null);
+  //const [userVote, setUserVote] = useState<"up" | "down" | null>(null);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [mode, setMode] = useState<"edit" | "delete" | null>(null);
   const [currUserId, setCurrUserId] = useState<string | null>(null);
+
+  const [hasVotedPost, setHasVotedPost] = useState(false);
+  const [postVoteType, setPostVoteType] = useState(0);
+  useEffect(() => {
+    const fetchVoteStatus = async () => {
+      if (post && post._id) {
+        try {
+          const response = await hasVotedOnPost(post._id);
+          if (response.data) {
+            ////console.log("Vote status fetched:", response.data);
+            setHasVotedPost(response.data.voted);
+            setPostVoteType(response.data.type);
+          }
+        } catch (error) {
+          console.error("Failed to fetch vote status:", error);
+        }
+      }
+    };
+    fetchVoteStatus();
+    ////console.log("has voted:", hasVotedPost, "type:", postVoteType);
+  }, [post]);
+  const handleVote = async (type: number) => {
+    if (!hasVotedPost) {
+      try {
+        const postVoteData = await addPostVote(post?._id!, type);
+        if (postVoteData.errors) {
+          console.error("Error voting on post:", postVoteData.errors);
+        } else {
+          setPost(
+            (prevPost) =>
+              ({
+                ...prevPost,
+                upvote_count:
+                  type === 1
+                    ? prevPost!.upvote_count + 1
+                    : prevPost!.upvote_count,
+                downvote_count:
+                  type === 0
+                    ? prevPost!.downvote_count + 1
+                    : prevPost!.downvote_count,
+              } as Post)
+          );
+        }
+      } catch (error) {
+        console.error("Error handling vote:", error);
+      }
+    } else {
+      try {
+        const removeVoteData = await removePostVote(post?._id!);
+        if (removeVoteData.errors) {
+          console.error(
+            "Error removing vote from post:",
+            removeVoteData.errors
+          );
+        } else {
+          setPost(
+            (prevPost) =>
+              ({
+                ...prevPost,
+                upvote_count:
+                  type === 1
+                    ? prevPost!.upvote_count - 1
+                    : prevPost!.upvote_count,
+                downvote_count:
+                  type === 0
+                    ? prevPost!.downvote_count - 1
+                    : prevPost!.downvote_count,
+              } as Post)
+          );
+        }
+      } catch (error) {
+        console.error("Error handling vote removal:", error);
+      }
+    }
+  };
+
+  const handleToggleVote = async () => {
+    try {
+      const oldVoteType = postVoteType;
+      const toggleVoteData = await togglePostVote(post!._id);
+      if (toggleVoteData.errors) {
+        console.error("Error toggling post vote:", toggleVoteData.errors);
+      } else {
+        setHasVotedPost(true);
+        setPostVoteType(oldVoteType === 1 ? 0 : 1);
+        setPost(
+          (prevPost) =>
+            ({
+              ...prevPost,
+              upvote_count:
+                oldVoteType === 1
+                  ? prevPost?.upvote_count
+                    ? prevPost?.upvote_count - 1
+                    : 0
+                  : prevPost?.upvote_count || 0 + 1,
+              downvote_count:
+                oldVoteType === 0
+                  ? prevPost?.downvote_count
+                    ? prevPost?.downvote_count - 1
+                    : 0
+                  : prevPost?.downvote_count || 0 + 1,
+            } as Post)
+        );
+      }
+    } catch (error) {
+      console.error("Error toggling post vote:", error);
+    }
+  };
 
   useEffect(() => {
     const fetchUserId = async () => {
@@ -117,6 +231,7 @@ export default function PostDetailPage() {
           visible={modalOpen}
           onClose={() => setModalOpen(false)}
           onDelete={handleDeletion}
+          postTitle={post.title}
         />
       );
     }
@@ -134,14 +249,6 @@ export default function PostDetailPage() {
 
   const author = getUserById(post?.author_id || "unknown");
   const timeAgo = getTimeAgo(post?.created_at || new Date().toISOString());
-
-  const handleVote = (type: "up" | "down") => {
-    if (userVote === type) {
-      setUserVote(null);
-    } else {
-      setUserVote(type);
-    }
-  };
 
   if (post) {
     return (
@@ -246,24 +353,30 @@ export default function PostDetailPage() {
                   style={[
                     styles.voteButton,
                     styles.upvoteButton,
-                    userVote === "up" && styles.voteButtonActive,
+                    postVoteType === 1 && styles.voteButtonActive,
                   ]}
-                  onPress={() => handleVote("up")}
+                  onPress={() => {
+                    if (hasVotedPost && postVoteType === 0) {
+                      handleToggleVote();
+                    } else {
+                      handleVote(1);
+                    }
+                  }}
                   activeOpacity={0.7}
                 >
                   <ArrowUp
                     size={20}
                     color={
-                      userVote === "up" ? Colors.surface : Colors.textSecondary
+                      postVoteType === 1 ? Colors.surface : Colors.textSecondary
                     }
                   />
                   <Text
                     style={[
                       styles.voteText,
-                      userVote === "up" && styles.voteTextActive,
+                      postVoteType === 1 && styles.voteTextActive,
                     ]}
                   >
-                    {post.upvote_count + (userVote === "up" ? 1 : 0)}
+                    {post.upvote_count}
                   </Text>
                 </TouchableOpacity>
 
@@ -271,26 +384,30 @@ export default function PostDetailPage() {
                   style={[
                     styles.voteButton,
                     styles.downvoteButton,
-                    userVote === "down" && styles.voteButtonActiveDown,
+                    postVoteType === 0 && styles.voteButtonActiveDown,
                   ]}
-                  onPress={() => handleVote("down")}
+                  onPress={() => {
+                    if (hasVotedPost && postVoteType === 1) {
+                      handleToggleVote();
+                    } else {
+                      handleVote(0);
+                    }
+                  }}
                   activeOpacity={0.7}
                 >
                   <ArrowDown
                     size={20}
                     color={
-                      userVote === "down"
-                        ? Colors.surface
-                        : Colors.textSecondary
+                      postVoteType === 0 ? Colors.surface : Colors.textSecondary
                     }
                   />
                   <Text
                     style={[
                       styles.voteText,
-                      userVote === "down" && styles.voteTextActive,
+                      postVoteType === 0 && styles.voteTextActive,
                     ]}
                   >
-                    {post.downvote_count + (userVote === "down" ? 1 : 0)}
+                    {post.downvote_count}
                   </Text>
                 </TouchableOpacity>
               </View>

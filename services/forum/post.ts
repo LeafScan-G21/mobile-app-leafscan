@@ -3,7 +3,9 @@ import axios from "axios";
 import { PostCreateSchema, PostUpdateSchema } from "@/types/forum";
 // eslint-disable-next-line import/no-unresolved
 import { FORUM_SERVICE_URL } from "@env";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert } from "react-native";
+
 const FORUM_URL = FORUM_SERVICE_URL;
 
 export const getLatestPosts = async (start: number, limit: number) => {
@@ -46,7 +48,7 @@ export const createPost = async (postData: PostCreateSchema) => {
         "Content-Type": "application/json",
       },
     });
-    Alert.alert("Post created successfully!");
+    //Alert.alert("Post created successfully!");
     return response.data;
   } catch (error) {
     console.error("Error creating post:", error);
@@ -77,7 +79,9 @@ export const updatePost = async (
 ) => {
   try {
     const response = await axios.put(`${FORUM_URL}/post/${postId}`, postData, {
-      params: { user_id: localStorage.getItem("user_id") || "currentUserId" }, // replace with actual user ID
+      params: {
+        user_id: (await AsyncStorage.getItem("user_id")) || "testUser",
+      }, // replace with actual user ID
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
@@ -95,7 +99,9 @@ export const updatePost = async (
 export const deletePost = async (postId: string) => {
   try {
     const response = await axios.delete(`${FORUM_URL}/post/${postId}`, {
-      params: { user_id: localStorage.getItem("user_id") || "currentUserId" }, // Replace with actual user ID
+      params: {
+        user_id: (await AsyncStorage.getItem("user_id")) || "testUser",
+      }, // Replace with actual user ID
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
@@ -111,13 +117,16 @@ export const deletePost = async (postId: string) => {
 };
 
 export const uploadpostImages = async (images: any[]) => {
+  if (!images || images.length === 0) return;
+
   const formData = new FormData();
 
   images.forEach((img, index) => {
+    const uri = img.uri.startsWith("file://") ? img.uri : `file://${img.uri}`;
     formData.append("images", {
-      uri: img.uri,
-      type: img.type || "image/jpeg",
-      name: img.fileName || `image_${index}.jpg`,
+      uri,
+      type: img.type ?? "image/jpeg",
+      name: img.fileName ?? `image_${index}.jpg`,
     } as any);
   });
 
@@ -125,14 +134,21 @@ export const uploadpostImages = async (images: any[]) => {
     const response = await axios.post(`${FORUM_URL}/upload`, formData, {
       withCredentials: true,
       headers: {
-        "Content-Type": "multipart/form-data",
+        "Content-Type": "multipart/form-data", // ✅ important
       },
     });
 
+    console.log("Upload success:", response.data);
     return response.data;
-  } catch (error) {
-    console.error("Error uploading post images:", error);
-    Alert.alert("Failed to upload images");
+  } catch (error: any) {
+    console.error(
+      "Error uploading post images:",
+      error.response?.data || error.message || error
+    );
+    Alert.alert(
+      "Failed to upload images",
+      error.response?.data?.message || error.message || "Unknown error"
+    );
   }
 };
 
@@ -145,11 +161,10 @@ export const deletePostImages = async (image_urls: string[]) => {
         "Content-Type": "application/json",
       },
     });
-    //#Alert.alert("Images deleted successfully!");
+    //Alert.alert("Images deleted successfully!");
     return response.data;
   } catch (error) {
     console.error("Error deleting post images:", error);
-    Alert.alert("Failed to delete images");
     Alert.alert("Failed to delete images");
     //throw error;
   }
