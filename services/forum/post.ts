@@ -4,6 +4,7 @@ import { PostCreateSchema, PostUpdateSchema } from "@/types/forum";
 // eslint-disable-next-line import/no-unresolved
 import { FORUM_SERVICE_URL } from "@env";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as ImagePicker from "expo-image-picker";
 import { Alert } from "react-native";
 
 const FORUM_URL = FORUM_SERVICE_URL;
@@ -116,39 +117,55 @@ export const deletePost = async (postId: string) => {
   }
 };
 
-export const uploadpostImages = async (images: any[]) => {
-  if (!images || images.length === 0) return;
+const CLOUD_NAME = "djmfdtg9m";
+const UPLOAD_PRESET = "leafscan-mobile";
 
-  const formData = new FormData();
-
-  images.forEach((img, index) => {
-    const uri = img.uri.startsWith("file://") ? img.uri : `file://${img.uri}`;
-    formData.append("images", {
-      uri,
-      type: img.type ?? "image/jpeg",
-      name: img.fileName ?? `image_${index}.jpg`,
-    } as any);
-  });
+export const uploadPostImages = async (
+  images: ImagePicker.ImagePickerAsset[]
+) => {
+  if (!images || images.length === 0) return null;
 
   try {
-    const response = await axios.post(`${FORUM_URL}/upload`, formData, {
-      withCredentials: true,
-      headers: {
-        "Content-Type": "multipart/form-data", // ✅ important
-      },
-    });
+    const uploadedUrls: string[] = [];
 
-    console.log("Upload success:", response.data);
-    return response.data;
+    for (let i = 0; i < images.length; i++) {
+      const img = images[i];
+
+      // Convert local file URI to blob
+      const response = await fetch(img.uri);
+      const blob = await response.blob();
+
+      // Prepare form data
+      const formData = new FormData();
+      formData.append("file", blob);
+      formData.append("upload_preset", UPLOAD_PRESET);
+
+      // POST to Cloudinary
+      const cloudResponse = await fetch(
+        `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+
+      const data = await cloudResponse.json();
+
+      if (!cloudResponse.ok) {
+        console.error("Cloudinary upload failed:", data);
+        Alert.alert("Upload failed", data?.error?.message || "Unknown error");
+        return null;
+      }
+
+      uploadedUrls.push(data.secure_url);
+    }
+
+    console.log("Cloudinary Upload Success:", uploadedUrls);
+    return uploadedUrls;
   } catch (error: any) {
-    console.error(
-      "Error uploading post images:",
-      error.response?.data || error.message || error
-    );
-    Alert.alert(
-      "Failed to upload images",
-      error.response?.data?.message || error.message || "Unknown error"
-    );
+    console.error("Error uploading images to Cloudinary:", error);
+    Alert.alert("Upload failed", error.message || "Unknown error");
+    return null;
   }
 };
 
