@@ -1,13 +1,14 @@
-import { Camera, Cloud, Leaf, MapPin } from 'lucide-react-native';
-import React from 'react';
+import { router } from "expo-router";
+import { Camera, Cloud, Leaf, MapPin } from "lucide-react-native";
+import React from "react";
 import {
   SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
-} from 'react-native';
+  View,
+} from "react-native";
 
 export default function HomeScreen() {
   return (
@@ -37,7 +38,12 @@ export default function HomeScreen() {
               <MapPin size={24} color="#22C55E" strokeWidth={2} />
               <Text style={styles.secondaryActionText}>My Location</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.secondaryAction}>
+            <TouchableOpacity
+              style={styles.secondaryAction}
+              onPress={() => {
+                router.push("/(weather)/forecast");
+              }}
+            >
               <Cloud size={24} color="#3B82F6" strokeWidth={2} />
               <Text style={styles.secondaryActionText}>Weather</Text>
             </TouchableOpacity>
@@ -57,7 +63,8 @@ export default function HomeScreen() {
           <Text style={styles.sectionTitle}>Plant Care Tips</Text>
           <View style={styles.placeholder}>
             <Text style={styles.placeholderText}>
-              Personalized tips will appear here based on your location and weather
+              Personalized tips will appear here based on your location and
+              weather
             </Text>
           </View>
         </View>
@@ -69,7 +76,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
   content: {
     paddingHorizontal: 20,
@@ -80,30 +87,30 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: 8,
   },
   title: {
     fontSize: 28,
-    fontWeight: '700',
-    color: '#1F2937',
+    fontWeight: "700",
+    color: "#1F2937",
     marginLeft: 12,
   },
   subtitle: {
     fontSize: 16,
-    color: '#6B7280',
+    color: "#6B7280",
   },
   quickActions: {
     marginBottom: 32,
   },
   primaryAction: {
-    backgroundColor: '#22C55E',
+    backgroundColor: "#22C55E",
     borderRadius: 16,
     padding: 24,
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 16,
-    shadowColor: '#22C55E',
+    shadowColor: "#22C55E",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
@@ -112,34 +119,34 @@ const styles = StyleSheet.create({
   actionIconContainer: {
     width: 64,
     height: 64,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: "rgba(255, 255, 255, 0.2)",
     borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 16,
   },
   primaryActionTitle: {
     fontSize: 20,
-    fontWeight: '600',
-    color: '#FFFFFF',
+    fontWeight: "600",
+    color: "#FFFFFF",
     marginBottom: 4,
   },
   primaryActionSubtitle: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.8)',
-    textAlign: 'center',
+    color: "rgba(255, 255, 255, 0.8)",
+    textAlign: "center",
   },
   secondaryActions: {
-    flexDirection: 'row',
+    flexDirection: "row",
     gap: 12,
   },
   secondaryAction: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 20,
-    alignItems: 'center',
-    shadowColor: '#000',
+    alignItems: "center",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
@@ -147,26 +154,26 @@ const styles = StyleSheet.create({
   },
   secondaryActionText: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#1F2937',
+    fontWeight: "500",
+    color: "#1F2937",
     marginTop: 8,
-    textAlign: 'center',
+    textAlign: "center",
   },
   section: {
     marginBottom: 24,
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: '600',
-    color: '#1F2937',
+    fontWeight: "600",
+    color: "#1F2937",
     marginBottom: 12,
   },
   placeholder: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 24,
-    alignItems: 'center',
-    shadowColor: '#000',
+    alignItems: "center",
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
@@ -174,8 +181,8 @@ const styles = StyleSheet.create({
   },
   placeholderText: {
     fontSize: 14,
-    color: '#6B7280',
-    textAlign: 'center',
+    color: "#6B7280",
+    textAlign: "center",
     lineHeight: 20,
   },
 });
