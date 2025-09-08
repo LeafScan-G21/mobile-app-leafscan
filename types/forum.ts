@@ -56,3 +56,9 @@ export interface PostUpdateSchema {
   image_urls?: string[];
   tags?: string[];
 }
+
+export interface CommentCreateSchema {
+  content: string;
+  author_id: string;
+  post_id: string;
+}

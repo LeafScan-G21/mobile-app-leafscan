@@ -1,30 +1,32 @@
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
-import { createPost } from "@/services/forum/post";
+import { createPost, uploadPostImages } from "@/services/forum/post";
 import { PostCreateSchema } from "@/types/forum";
+import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import {
-    Camera,
-    Edit3,
-    FileText,
-    Leaf,
-    Send,
-    Tag,
-    X,
+  Camera as CameraIcon,
+  Edit3,
+  FileText,
+  Leaf,
+  Send,
+  Tag,
+  X,
 } from "lucide-react-native";
 import React, { useRef, useState } from "react";
 import {
-    Alert,
-    FlatList,
-    KeyboardAvoidingView,
-    Platform,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  FlatList,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function CreatePostPage() {
@@ -35,7 +37,7 @@ export default function CreatePostPage() {
     plant_name: "General",
     tags: [],
     image_urls: [],
-    author_id: "",
+    author_id: "testUser", // Replace with actual user ID from auth context
   });
   const [tag, setTag] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,9 +48,10 @@ export default function CreatePostPage() {
       plant_name: "",
       tags: [],
       image_urls: [],
-      author_id: "",
+      author_id: "testUser", // Replace with actual user ID from auth context
     });
   };
+  const [images, setImages] = useState<ImagePicker.ImagePickerAsset[]>([]);
 
   const filterEmptyTags = () => {
     setNewPost((prev) => ({
@@ -56,6 +59,8 @@ export default function CreatePostPage() {
       tags: prev.tags?.filter((tag) => tag.trim() !== "" && tag.length > 0),
     }));
   };
+
+  const uploadFixed = false;
 
   const handleSubmit = async () => {
     if (
@@ -69,29 +74,39 @@ export default function CreatePostPage() {
       );
       return;
     }
-
+    if (!newPost.author_id.trim()) {
+      console.error("Author ID is missing.");
+    }
     setIsSubmitting(true);
     filterEmptyTags();
-    console.log("Submitting post:", newPost);
+    //console.log("Submitting post:", newPost);
+    let updatedForm: PostCreateSchema = { ...newPost };
+    if (images && images.length > 0) {
+      const uploadResponse = await uploadPostImages(images);
+      if (!uploadResponse) {
+        setIsSubmitting(false);
+      }
 
-    const postResponse = await createPost(newPost);
+      updatedForm = { ...newPost, image_urls: uploadResponse || [] };
+    }
+    const postResponse = await createPost(updatedForm);
 
-    if (postResponse.errors) {
-      console.error("Error creating post:", postResponse.errors);
+    if (postResponse?.errors) {
+      console.error("Error creating post:", postResponse?.errors);
+      setIsSubmitting(false);
       Alert.alert(
         "Submission Error",
         "There was an error submitting your post. Please try again."
       );
-      setIsSubmitting(false);
     }
-    if (postResponse.data) {
+    if (postResponse?.data) {
       Alert.alert("Success", "Your post has been created successfully!", [
         {
           text: "OK",
           onPress: () => {
             router.replace({
               pathname: "/(forum)/post/[id]",
-              params: { id: postResponse.data._id },
+              params: { id: postResponse?.data?._id },
             });
           },
         },
@@ -215,31 +230,42 @@ export default function CreatePostPage() {
                   placeholder="help, care, propagation, beginner (comma separated)"
                   value={tag}
                   onChangeText={(text) => {
-                    setTag(text);
-                  }}
-                  onKeyPress={(e) => {
-                    if (
-                      e.nativeEvent.key === "Enter" ||
-                      e.nativeEvent.key === ","
-                    ) {
-                      if (tag.trim().length > 0) {
+                    // Check if user typed a comma
+                    if (text.includes(",")) {
+                      const parts = text
+                        .split(",")
+                        .map((t) => t.trim())
+                        .filter(Boolean);
+                      if (parts.length > 0) {
                         setNewPost((prev) => ({
                           ...prev,
                           tags: prev.tags
-                            ? [...prev.tags, tag.trim()]
-                            : [tag.trim()],
+                            ? [...prev.tags, ...parts]
+                            : [...parts],
                         }));
-                        setTag("");
                       }
-                      inputRef.current?.blur();
-                      setTimeout(() => {
-                        inputRef.current?.focus();
-                      }, 10);
+                      setTag(""); // clear input
+                    } else {
+                      setTag(text); // keep updating input
                     }
                   }}
+                  onSubmitEditing={() => {
+                    if (tag.trim().length > 0) {
+                      setNewPost((prev) => ({
+                        ...prev,
+                        tags: prev.tags
+                          ? [...prev.tags, tag.trim()]
+                          : [tag.trim()],
+                      }));
+                      setTag("");
+                    }
+                  }}
+                  blurOnSubmit={false} // keeps focus after Enter
+                  returnKeyType="done" // makes sure Enter key shows instead of tick
                   placeholderTextColor={Colors.textLight}
                   maxLength={100}
                 />
+
                 <FlatList
                   data={newPost.tags}
                   horizontal
@@ -271,12 +297,156 @@ export default function CreatePostPage() {
             </View>
 
             {/* Photo upload */}
-            <TouchableOpacity style={styles.photoButton} activeOpacity={0.7}>
-              <Camera size={22} color={Colors.primary} />
-              <Text style={styles.photoButtonText}>
-                Add Photos (Coming Soon) - Visit Web version for Image Upload
-              </Text>
-            </TouchableOpacity>
+            {uploadFixed ? (
+              <View style={styles.inputGroup}>
+                <TouchableOpacity
+                  style={styles.photoButton}
+                  onPress={() => {
+                    Alert.alert(
+                      "Add Photo",
+                      "Choose how you'd like to add photos",
+                      [
+                        {
+                          text: "Camera",
+                          onPress: async () => {
+                            try {
+                              const { status } =
+                                await ImagePicker.requestCameraPermissionsAsync();
+                              if (status === "granted") {
+                                const result =
+                                  await ImagePicker.launchCameraAsync({
+                                    mediaTypes:
+                                      ImagePicker.MediaTypeOptions.Images,
+                                    allowsEditing: true,
+                                    aspect: [4, 3],
+                                    quality: 0.8,
+                                  });
+
+                                if (!result.canceled && result.assets[0]) {
+                                  setImages((prev) => {
+                                    const updatedImages = [
+                                      ...prev,
+                                      result.assets[0],
+                                    ].slice(0, 5);
+                                    return updatedImages;
+                                  });
+                                }
+                              } else {
+                                Alert.alert(
+                                  "Permission Required",
+                                  "Camera permission is needed to take photos."
+                                );
+                              }
+                            } catch (error) {
+                              console.error("Camera error:", error);
+                              Alert.alert("Error", "Failed to open camera");
+                            }
+                          },
+                        },
+                        {
+                          text: "Gallery",
+                          onPress: async () => {
+                            try {
+                              const { status } =
+                                await ImagePicker.requestMediaLibraryPermissionsAsync();
+                              if (status === "granted") {
+                                const result =
+                                  await ImagePicker.launchImageLibraryAsync({
+                                    mediaTypes:
+                                      ImagePicker.MediaTypeOptions.Images,
+                                    allowsEditing: true,
+                                    aspect: [4, 3],
+                                    quality: 0.8,
+                                    allowsMultipleSelection: true,
+                                    selectionLimit: 5 - images.length,
+                                  });
+
+                                if (
+                                  !result.canceled &&
+                                  result.assets.length > 0
+                                ) {
+                                  setImages((prev) => {
+                                    const updatedImages = [
+                                      ...prev,
+                                      ...result.assets,
+                                    ].slice(0, 5);
+                                    return updatedImages;
+                                  });
+                                }
+                              } else {
+                                Alert.alert(
+                                  "Permission Required",
+                                  "Gallery permission is needed to select photos."
+                                );
+                              }
+                            } catch (error) {
+                              console.error("Gallery error:", error);
+                              Alert.alert("Error", "Failed to open gallery");
+                            }
+                          },
+                        },
+                        {
+                          text: "Cancel",
+                          style: "cancel",
+                        },
+                      ]
+                    );
+                  }}
+                >
+                  <CameraIcon size={20} color={Colors.primary} />
+                  <Text style={styles.photoButtonText}>
+                    Add Photos ({images.length}/5)
+                  </Text>
+                </TouchableOpacity>
+
+                {images.length > 0 && (
+                  <FlatList
+                    data={images}
+                    horizontal
+                    style={{ marginTop: Spacing.sm }}
+                    showsHorizontalScrollIndicator={false}
+                    keyExtractor={(item, index) => index.toString()}
+                    renderItem={({ item, index }) => (
+                      <View style={styles.imagePreview}>
+                        <Image
+                          source={{ uri: item.uri }}
+                          style={{ width: 100, height: 100, borderRadius: 8 }}
+                        />
+                        <TouchableOpacity
+                          style={styles.removeImageButton}
+                          onPress={() => {
+                            setImages((prev) => {
+                              const updatedImages = prev.filter(
+                                (_, i) => i !== index
+                              );
+                              return updatedImages;
+                            });
+                          }}
+                        >
+                          <X size={16} color={Colors.surface} />
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  />
+                )}
+
+                <Text style={styles.helper}>
+                  Add up to 5 photos to showcase your plant. Photos help others
+                  better understand your post.
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.websitePrompt}>
+                <CameraIcon size={32} color={Colors.textLight} />
+                <Text style={styles.websitePromptTitle}>Image Upload</Text>
+                <Text style={styles.websitePromptText}>
+                  Visit our website to upload images for your posts
+                </Text>
+                <TouchableOpacity style={styles.websiteButton}>
+                  <Text style={styles.websiteButtonText}>Visit Website</Text>
+                </TouchableOpacity>
+              </View>
+            )}
 
             {/* Submit */}
             <TouchableOpacity
@@ -450,5 +620,68 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     flexDirection: "row",
     alignItems: "center",
+  },
+  imagePreview: {
+    width: 80,
+    height: 80,
+    backgroundColor: Colors.surface,
+    borderRadius: 12,
+    marginRight: Spacing.sm,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: Colors.border,
+    position: "relative",
+  },
+  imagePlaceholder: {
+    fontSize: 12,
+    color: Colors.textLight,
+    textAlign: "center",
+  },
+  removeImageButton: {
+    position: "absolute",
+    top: -6,
+    right: -6,
+    backgroundColor: Colors.error,
+    borderRadius: 12,
+    width: 24,
+    height: 24,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  websitePrompt: {
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    padding: Spacing.lg,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: Colors.border,
+    marginBottom: Spacing.xl,
+  },
+  websitePromptTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: Colors.primary,
+    marginTop: Spacing.sm,
+    marginBottom: Spacing.xs,
+    textAlign: "center",
+  },
+  websitePromptText: {
+    fontSize: 15,
+    color: Colors.textSecondary,
+    textAlign: "center",
+    marginBottom: Spacing.md,
+  },
+  websiteButton: {
+    backgroundColor: Colors.primary,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: 8,
+  },
+  websiteButtonText: {
+    color: Colors.surface,
+    fontSize: 16,
+    fontWeight: "600",
   },
 });
