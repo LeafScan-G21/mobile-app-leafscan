@@ -326,10 +326,16 @@ export default function PostDetailPage() {
             </View>
 
             {post.image_urls && post.image_urls.length > 0 && (
-              <Image
-                source={{ uri: post.image_urls[0] }}
-                style={styles.postImage}
-              />
+              <View style={styles.postImageContainer}>
+                {post.image_urls.map((url, index) => (
+                  <Image
+                    key={index}
+                    source={{ uri: url }}
+                    style={styles.postImage}
+                    resizeMode="cover"
+                  />
+                ))}
+              </View>
             )}
 
             <Text style={styles.postContent}>{post.content}</Text>
@@ -414,16 +420,6 @@ export default function PostDetailPage() {
 
               <TouchableOpacity
                 style={styles.commentButton}
-                activeOpacity={0.7}
-              >
-                <MessageCircle size={20} color={Colors.textSecondary} />
-                <Text style={styles.commentText}>
-                  {post.comment_count} comments
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.viewCommentsButton}
                 onPress={() =>
                   router.push({
                     pathname: "/(forum)/comments/[id]",
@@ -432,7 +428,10 @@ export default function PostDetailPage() {
                 }
                 activeOpacity={0.7}
               >
-                <Text style={styles.viewCommentsText}>View Comments</Text>
+                <MessageCircle size={20} color={Colors.textSecondary} />
+                <Text style={styles.commentText}>
+                  {post.comment_count} comments
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -552,9 +551,15 @@ const styles = StyleSheet.create({
     color: Colors.surface,
   },
   postImage: {
-    width: "100%",
-    height: 240,
+    width: "48%",
+    height: 180,
     borderRadius: 16,
+    marginBottom: Spacing.sm,
+  },
+  postImageContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
     marginBottom: Spacing.md,
   },
   postContent: {

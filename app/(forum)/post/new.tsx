@@ -60,7 +60,7 @@ export default function CreatePostPage() {
     }));
   };
 
-  const uploadFixed = false;
+  const uploadFixed = true;
 
   const handleSubmit = async () => {
     if (
@@ -85,6 +85,7 @@ export default function CreatePostPage() {
       const uploadResponse = await uploadPostImages(images);
       if (!uploadResponse) {
         setIsSubmitting(false);
+        return;
       }
 
       updatedForm = { ...newPost, image_urls: uploadResponse || [] };
@@ -98,6 +99,7 @@ export default function CreatePostPage() {
         "Submission Error",
         "There was an error submitting your post. Please try again."
       );
+      return;
     }
     if (postResponse?.data) {
       Alert.alert("Success", "Your post has been created successfully!", [
@@ -115,6 +117,7 @@ export default function CreatePostPage() {
       resetForm();
       setIsSubmitting(false);
     }
+    setIsSubmitting(false);
   };
 
   return (
