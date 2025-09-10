@@ -1,14 +1,17 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
+import { Spacing } from "@/constants/Spacing";
 import {
   deletePostImages,
   updatePost,
-  uploadpostImages,
+  uploadPostImages,
 } from "@/services/forum/post";
 import { Post } from "@/types/forum";
-import { Edit3, Plus, X } from "lucide-react-native";
+import * as ImagePicker from "expo-image-picker";
+import { CameraIcon, Edit3, Plus, X } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -17,6 +20,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { Colors } from "react-native/Libraries/NewAppScreen";
 
 const EditPostModal = ({
   post,
@@ -126,12 +130,12 @@ const EditPostModal = ({
       }
       let postData = form;
       if (newImages.length > 0) {
-        const uploadedImages = await uploadpostImages(newImages);
+        const uploadedImages = await uploadPostImages(newImages);
         postData = {
           ...postData,
           image_urls: form?.image_urls
-            ? [...form?.image_urls, ...uploadedImages.data]
-            : [...uploadedImages.data],
+            ? [...form?.image_urls, ...(uploadedImages || [])]
+            : [...(uploadedImages || [])],
         };
       }
 
@@ -276,6 +280,109 @@ const EditPostModal = ({
                 </View>
               )}
 
+              <View style={styles.inputGroup}>
+                <TouchableOpacity
+                  style={styles.photoButton}
+                  onPress={() => {
+                    Alert.alert(
+                      "Add Photo",
+                      "Choose how you'd like to add photos",
+                      [
+                        {
+                          text: "Camera",
+                          onPress: async () => {
+                            try {
+                              const { status } =
+                                await ImagePicker.requestCameraPermissionsAsync();
+                              if (status === "granted") {
+                                const result =
+                                  await ImagePicker.launchCameraAsync({
+                                    mediaTypes:
+                                      ImagePicker.MediaTypeOptions.Images,
+                                    allowsEditing: true,
+                                    aspect: [4, 3],
+                                    quality: 0.8,
+                                  });
+
+                                if (!result.canceled && result.assets[0]) {
+                                  setNewImages((prev) => {
+                                    const updatedImages = [
+                                      ...prev,
+                                      result.assets[0],
+                                    ].slice(0, 5);
+                                    return updatedImages;
+                                  });
+                                }
+                              } else {
+                                Alert.alert(
+                                  "Permission Required",
+                                  "Camera permission is needed to take photos."
+                                );
+                              }
+                            } catch (error) {
+                              console.error("Camera error:", error);
+                              Alert.alert("Error", "Failed to open camera");
+                            }
+                          },
+                        },
+                        {
+                          text: "Gallery",
+                          onPress: async () => {
+                            try {
+                              const { status } =
+                                await ImagePicker.requestMediaLibraryPermissionsAsync();
+                              if (status === "granted") {
+                                const result =
+                                  await ImagePicker.launchImageLibraryAsync({
+                                    mediaTypes:
+                                      ImagePicker.MediaTypeOptions.Images,
+                                    allowsEditing: true,
+                                    aspect: [4, 3],
+                                    quality: 0.8,
+                                    allowsMultipleSelection: true,
+                                    selectionLimit: 5 - getTotalImageCount(),
+                                  });
+
+                                if (
+                                  !result.canceled &&
+                                  result.assets.length > 0
+                                ) {
+                                  setNewImages((prev) => {
+                                    const updatedImages = [
+                                      ...prev,
+                                      ...result.assets,
+                                    ].slice(0, 5);
+                                    return updatedImages;
+                                  });
+                                }
+                              } else {
+                                Alert.alert(
+                                  "Permission Required",
+                                  "Gallery permission is needed to select photos."
+                                );
+                              }
+                            } catch (error) {
+                              console.error("Gallery error:", error);
+                              Alert.alert("Error", "Failed to open gallery");
+                            }
+                          },
+                        },
+                        {
+                          text: "Cancel",
+                          style: "cancel",
+                        },
+                      ]
+                    );
+                  }}
+                >
+                  <CameraIcon size={20} color={Colors.primary} />
+                  <Text style={styles.photoButtonText}>
+                    Add Photos ({newImages.length}/
+                    {5 - (post.image_urls?.length || 0)})
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
               {/* New Images */}
               {newImages.length > 0 && (
                 <View style={{ marginTop: 8 }}>
@@ -299,6 +406,10 @@ const EditPostModal = ({
                   </View>
                 </View>
               )}
+              <Text style={styles.hint}>
+                You can add up to {5 - (post.image_urls?.length || 0)} more
+                photos.
+              </Text>
             </View>
 
             {/* Tags */}
@@ -319,7 +430,6 @@ const EditPostModal = ({
                   style={styles.addTagButton}
                 >
                   <Plus width={16} height={16} color="#fff" />
-                  <Text style={styles.addTagButtonText}>Add</Text>
                 </TouchableOpacity>
               </View>
 
@@ -458,6 +568,24 @@ const styles = StyleSheet.create({
     padding: 4,
     borderRadius: 9999,
   },
+  photoButton: {
+    backgroundColor: Colors.surface,
+    borderRadius: 14,
+    padding: Spacing.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: Spacing.xl,
+    borderWidth: 2,
+    borderColor: Colors.border,
+    borderStyle: "dashed",
+  },
+  photoButtonText: {
+    fontSize: 15,
+    color: Colors.primary,
+    fontWeight: "600",
+    marginLeft: Spacing.sm,
+  },
   tagInputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   addTagButton: {
     flexDirection: "row",
@@ -511,4 +639,25 @@ const styles = StyleSheet.create({
     flexDirection: "row",
   },
   loadingText: { marginLeft: 8, color: "#374151", fontWeight: "500" },
+  inputGroup: {
+    marginBottom: Spacing.lg,
+  },
+  imagePreview: {
+    width: 80,
+    height: 80,
+    backgroundColor: Colors.surface,
+    borderRadius: 12,
+    marginRight: Spacing.sm,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: Colors.border,
+    position: "relative",
+  },
+  helper: {
+    fontSize: 13,
+    color: Colors.textLight,
+    marginTop: 4,
+    lineHeight: 18,
+  },
 });

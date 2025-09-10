@@ -4,12 +4,16 @@ import { PostCreateSchema, PostUpdateSchema } from "@/types/forum";
 // eslint-disable-next-line import/no-unresolved
 import { FORUM_SERVICE_URL } from "@env";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
+import mime from "mime";
 import { Alert } from "react-native";
 
 const FORUM_URL = FORUM_SERVICE_URL;
+console.log("Forum Service URL:", FORUM_URL);
 
 export const getLatestPosts = async (start: number, limit: number) => {
+  //console.log("Fetching latest posts from:", FORUM_URL);
   try {
     const response = await axios.get(`${FORUM_URL}/post/latest`, {
       params: { start, limit },
@@ -117,55 +121,70 @@ export const deletePost = async (postId: string) => {
   }
 };
 
-const CLOUD_NAME = "djmfdtg9m";
-const UPLOAD_PRESET = "leafscan-mobile";
+const checkFile = async (uri: string) => {
+  try {
+    const fileInfo = await FileSystem.getInfoAsync(uri);
+    if (!fileInfo.exists) {
+      console.log("File does not exist at path:", uri);
+      return false;
+    }
+    console.log("File exists at path:", uri);
+    return true;
+  } catch (error) {
+    console.error("Error checking file:", error);
+    return false;
+  }
+};
 
 export const uploadPostImages = async (
   images: ImagePicker.ImagePickerAsset[]
 ) => {
   if (!images || images.length === 0) return null;
 
-  try {
-    const uploadedUrls: string[] = [];
+  const body = { images: [] as any[] };
 
-    for (let i = 0; i < images.length; i++) {
-      const img = images[i];
+  for (let i = 0; i < images.length; i++) {
+    const img = images[i];
+    console.log("Uploading image:", img.uri);
 
-      // Convert local file URI to blob
-      const response = await fetch(img.uri);
-      const blob = await response.blob();
+    const uri = img.uri.startsWith("file://") ? img.uri : `file://${img.uri}`;
 
-      // Prepare form data
-      const formData = new FormData();
-      formData.append("file", blob);
-      formData.append("upload_preset", UPLOAD_PRESET);
-
-      // POST to Cloudinary
-      const cloudResponse = await fetch(
-        `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-
-      const data = await cloudResponse.json();
-
-      if (!cloudResponse.ok) {
-        console.error("Cloudinary upload failed:", data);
-        Alert.alert("Upload failed", data?.error?.message || "Unknown error");
-        return null;
-      }
-
-      uploadedUrls.push(data.secure_url);
+    // (optional) check if file exists
+    if (!(await checkFile(uri))) {
+      Alert.alert("File not found", `Image file not found at path: ${uri}`);
+      continue;
     }
 
-    console.log("Cloudinary Upload Success:", uploadedUrls);
-    return uploadedUrls;
+    const imageBits = await FileSystem.readAsStringAsync(uri, {
+      encoding: FileSystem.EncodingType.Base64,
+    });
+
+    body.images.push({
+      name: img.fileName ?? `image${i}.jpg`,
+      type: mime.getType(uri) || "image/jpeg",
+      content: imageBits,
+    });
+  }
+
+  try {
+    const response = await axios.post(`${FORUM_URL}/upload/json`, body, {
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+    });
+
+    console.log("Upload success:", response.data);
+    return response.data.data;
   } catch (error: any) {
-    console.error("Error uploading images to Cloudinary:", error);
-    Alert.alert("Upload failed", error.message || "Unknown error");
-    return null;
+    console.error(
+      "Error uploading post images:",
+      error.response?.data || error.message || error
+    );
+    Alert.alert(
+      "Failed to upload images",
+      error.response?.data?.message || error.message || "Unknown error"
+    );
   }
 };
 

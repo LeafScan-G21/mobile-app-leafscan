@@ -5,6 +5,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
 const FORUM_URL = FORUM_SERVICE_URL;
 
+console.log("Forum Service URL:", FORUM_URL);
+
 export const addComment = async (commentData: CommentCreateSchema) => {
   try {
     const response = await axios.post(`${FORUM_URL}/comment`, commentData, {

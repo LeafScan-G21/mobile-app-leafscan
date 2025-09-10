@@ -7,15 +7,15 @@ import { router } from "expo-router";
 import { Earth, Filter, Leaf, Plus, Search } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    FlatList,
-    RefreshControl,
-    SafeAreaView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  FlatList,
+  RefreshControl,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function HomePage() {
@@ -44,17 +44,33 @@ export default function HomePage() {
       }
     };
     getPostsCount();
-  });
+  }, []);
 
-  const filteredPosts = posts.filter(
-    (post) =>
-      post.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.plant_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      post.tags?.some((tag) =>
-        tag.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-  );
+  const handleSearch = () => {
+    if (searchQuery.trim() === "") {
+      return;
+    }
+    const lowerQuery = searchQuery.toLowerCase();
+    const filtered = posts.filter(
+      (post) =>
+        post.title.toLowerCase().includes(lowerQuery) ||
+        post.content.toLowerCase().includes(lowerQuery) ||
+        post.plant_name.toLowerCase().includes(lowerQuery) ||
+        post.tags?.some((tag) => tag.toLowerCase().includes(lowerQuery))
+    );
+    setPosts(filtered);
+  };
+
+  const handleSearchTextChange = (text: string) => {
+    setSearchQuery(text);
+    if (text === "") {
+      // Reset to initial posts when search is cleared
+      setStartIndex(0);
+      setEndIndex(postsPerScroll);
+      setEndReached(false);
+      handleRefresh();
+    }
+  };
 
   useEffect(() => {
     const fetchPosts = async (start: number, end: number) => {
@@ -89,9 +105,24 @@ export default function HomePage() {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     // Reset to initial posts
-    setTimeout(() => {
-      setIsRefreshing(false);
-    }, 1000);
+    setStartIndex(0);
+    setEndIndex(postsPerScroll);
+    setEndReached(false);
+    setSearchQuery("");
+
+    try {
+      const postResponse = await getLatestPosts(0, postsPerScroll);
+      if (postResponse.errors) {
+        console.error("Failed to fetch posts:", postResponse.errors);
+      }
+      if (postResponse.data) {
+        const posts: Post[] = postResponse.data;
+        setPosts(posts);
+      }
+    } catch (error) {
+      console.error("Error fetching posts:", error);
+    }
+    setIsRefreshing(false);
   };
 
   const loadMorePosts = () => {
@@ -125,8 +156,14 @@ export default function HomePage() {
             style={styles.searchInput}
             placeholder="Search posts, plants, or tags..."
             value={searchQuery}
-            onChangeText={setSearchQuery}
+            onChangeText={handleSearchTextChange}
             placeholderTextColor={Colors.textSecondary}
+            returnKeyType="search"
+            onSubmitEditing={handleSearch}
+            clearButtonMode="while-editing"
+            autoCorrect={false}
+            autoCapitalize="none"
+            spellCheck={false}
           />
         </View>
 
@@ -137,9 +174,7 @@ export default function HomePage() {
 
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>
-          {searchQuery
-            ? `Search Results (${filteredPosts.length})`
-            : "Latest Posts"}
+          {searchQuery ? `Search Results (${posts.length})` : "Latest Posts"}
         </Text>
         <Leaf size={18} color={Colors.primary} style={styles.sectionIcon} />
       </View>
@@ -171,7 +206,7 @@ export default function HomePage() {
   return (
     <SafeAreaView style={styles.container}>
       <FlatList
-        data={filteredPosts}
+        data={posts}
         renderItem={renderPost}
         keyExtractor={(item) => item._id}
         ListHeaderComponent={renderHeader}
@@ -189,7 +224,7 @@ export default function HomePage() {
         onEndReachedThreshold={0.3}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={
-          filteredPosts.length === 0 ? styles.emptyList : undefined
+          posts.length === 0 ? styles.emptyList : undefined
         }
       />
       {endReached && (

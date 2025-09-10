@@ -3,6 +3,8 @@ import axios from "axios";
 import { FORUM_SERVICE_URL } from "@env";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 const FORUM_URL = FORUM_SERVICE_URL;
+
+console.log("Forum Service URL:", FORUM_URL);
 export const addPostVote = async (postId: string, vote_type: number) => {
   try {
     const response = await axios.post(
