@@ -63,8 +63,8 @@ const CommentCard = ({
     const fetchVoteStatus = async () => {
       try {
         const res = await hasVotedOnComment(item._id);
-        if (res.errors) {
-          console.error("Error fetching vote status:", res.errors);
+        if (res?.errors) {
+          console.error("Error fetching vote status:", res?.errors);
           return;
         }
         setHasVotedComment(res.data.voted);
@@ -88,7 +88,7 @@ const CommentCard = ({
     try {
       const deleteResponse = await deleteComment(item._id);
       if (deleteResponse?.errors) {
-        console.error("Error deleting comment:", deleteResponse.errors);
+        console.error("Error deleting comment:", deleteResponse?.errors);
         Alert.alert("Failed to delete comment. Please try again.");
         return;
       }
@@ -109,8 +109,8 @@ const CommentCard = ({
       //console.log("Adding comment vote:", comment_id, vote_type);
       addCommentVote(comment_id, vote_type!)
         .then((response) => {
-          if (response.errors) {
-            console.error("Error voting on comment:", response.errors);
+          if (response?.errors) {
+            console.error("Error voting on comment:", response?.errors);
           } else {
             onVote(comment_id, vote_type === 1 ? 0 : 1, vote_type!);
           }
@@ -122,8 +122,8 @@ const CommentCard = ({
       //console.log("Removing comment vote:", comment_id, vote_type);
       removeCommentVote(comment_id)
         .then((response) => {
-          if (response.errors) {
-            console.error("Error removing comment vote:", response.errors);
+          if (response?.errors) {
+            console.error("Error removing comment vote:", response?.errors);
           } else {
             onVote(comment_id, commentVoteType, commentVoteType);
           }
@@ -139,8 +139,8 @@ const CommentCard = ({
   ) => {
     try {
       const toggleVoteData = await toggleCommentVote(comment_id);
-      if (toggleVoteData.errors) {
-        console.error("Error toggling comment vote:", toggleVoteData.errors);
+      if (toggleVoteData?.errors) {
+        console.error("Error toggling comment vote:", toggleVoteData?.errors);
       } else {
         onVote(comment_id, oldVoteType, oldVoteType === 1 ? 0 : 1);
       }

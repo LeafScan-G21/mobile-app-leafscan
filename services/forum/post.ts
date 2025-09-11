@@ -281,21 +281,3 @@ export const getDeepSearchPostCount = async (query: string) => {
     //throw error;
   }
 };
-
-export const getRelatedPosts = async (tags: string[], plant_name: string) => {
-  try {
-    const response = await axios.get(`${FORUM_URL}/post/related`, {
-      params: { tags: tags.toString(), plant_name },
-
-      withCredentials: true,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
-    return response.data;
-  } catch (error) {
-    console.error("Error fetching related posts:", error);
-    Alert.alert("Failed to fetch related posts");
-    //throw error;
-  }
-};

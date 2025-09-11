@@ -69,8 +69,8 @@ export default function PostDetailPage() {
     if (!hasVotedPost) {
       try {
         const postVoteData = await addPostVote(post?._id!, type);
-        if (postVoteData.errors) {
-          console.error("Error voting on post:", postVoteData.errors);
+        if (postVoteData?.errors) {
+          console.error("Error voting on post:", postVoteData?.errors);
         } else {
           setPost(
             (prevPost) =>
@@ -93,10 +93,10 @@ export default function PostDetailPage() {
     } else {
       try {
         const removeVoteData = await removePostVote(post?._id!);
-        if (removeVoteData.errors) {
+        if (removeVoteData?.errors) {
           console.error(
             "Error removing vote from post:",
-            removeVoteData.errors
+            removeVoteData?.errors
           );
         } else {
           setPost(
@@ -124,8 +124,8 @@ export default function PostDetailPage() {
     try {
       const oldVoteType = postVoteType;
       const toggleVoteData = await togglePostVote(post!._id);
-      if (toggleVoteData.errors) {
-        console.error("Error toggling post vote:", toggleVoteData.errors);
+      if (toggleVoteData?.errors) {
+        console.error("Error toggling post vote:", toggleVoteData?.errors);
       } else {
         setHasVotedPost(true);
         setPostVoteType(oldVoteType === 1 ? 0 : 1);
@@ -169,8 +169,8 @@ export default function PostDetailPage() {
       try {
         setLoading(true);
         const PostResponse = await getPostById(postId);
-        if (PostResponse.errors) {
-          console.error("Failed to fetch post:", PostResponse.errors);
+        if (PostResponse?.errors) {
+          console.error("Failed to fetch post:", PostResponse?.errors);
         }
         if (PostResponse.data) {
           setPost(PostResponse.data);

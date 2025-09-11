@@ -1,11 +1,15 @@
 import PostCard from "@/components/forum/PostCard";
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
-import { getLatestPostCount, getLatestPosts } from "@/services/forum/post";
+import {
+  getLatestPostCount,
+  getLatestPosts,
+  searchPosts,
+} from "@/services/forum/post";
 import { Post } from "@/types/forum";
 import { router } from "expo-router";
-import { Earth, Filter, Leaf, Plus, Search } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import { Earth, Leaf, Plus, Search } from "lucide-react-native";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -18,6 +22,69 @@ import {
   View,
 } from "react-native";
 
+const Header = React.memo(
+  ({
+    searchQuery,
+    onChange,
+    onSearch,
+    isSearching,
+    postsCount,
+  }: {
+    searchQuery: string;
+    onChange: (text: string) => void;
+    onSearch: () => void;
+    isSearching: boolean;
+    postsCount: number;
+  }) => {
+    return (
+      <View style={styles.header}>
+        <Text style={styles.title}>
+          <Earth color={Colors.primary} /> LeafScan Community
+        </Text>
+        <Text style={styles.subtitle}>Discover, share, and grow together</Text>
+
+        <View style={styles.searchContainer}>
+          <View style={styles.searchInputContainer}>
+            <Search
+              size={20}
+              color={Colors.textLight}
+              style={styles.searchIcon}
+            />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search posts, plants, or tags..."
+              value={searchQuery}
+              onChangeText={onChange}
+              placeholderTextColor={Colors.textSecondary}
+              returnKeyType="search"
+              onSubmitEditing={onSearch}
+              clearButtonMode="while-editing"
+              autoCorrect={false}
+              autoCapitalize="none"
+              spellCheck={false}
+            />
+          </View>
+
+          <TouchableOpacity style={styles.filterButton} onPress={onSearch}>
+            <Search size={22} color={Colors.primary} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>
+            {isSearching
+              ? `Search Results for '${searchQuery}' (${postsCount})`
+              : "Latest Posts"}
+          </Text>
+          <Leaf size={18} color={Colors.primary} style={styles.sectionIcon} />
+        </View>
+      </View>
+    );
+  }
+);
+
+Header.displayName = "Header";
+
 export default function HomePage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -28,17 +95,13 @@ export default function HomePage() {
   const postsPerScroll = 5;
   const [totalPosts, setTotalPosts] = useState(20);
   const [endReached, setEndReached] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
     const getPostsCount = async () => {
       try {
         const countResponse = await getLatestPostCount();
-        if (countResponse.errors) {
-          console.error("Failed to fetch post count:", countResponse.errors);
-        }
-        if (countResponse.data) {
-          setTotalPosts(countResponse.data);
-        }
+        if (countResponse?.data) setTotalPosts(countResponse?.data);
       } catch (error) {
         console.error("Error fetching post count:", error);
       }
@@ -46,146 +109,93 @@ export default function HomePage() {
     getPostsCount();
   }, []);
 
-  const handleSearch = () => {
-    if (searchQuery.trim() === "") {
-      return;
-    }
-    const lowerQuery = searchQuery.toLowerCase();
-    const filtered = posts.filter(
-      (post) =>
-        post.title.toLowerCase().includes(lowerQuery) ||
-        post.content.toLowerCase().includes(lowerQuery) ||
-        post.plant_name.toLowerCase().includes(lowerQuery) ||
-        post.tags?.some((tag) => tag.toLowerCase().includes(lowerQuery))
-    );
-    setPosts(filtered);
-  };
-
-  const handleSearchTextChange = (text: string) => {
-    setSearchQuery(text);
-    if (text === "") {
-      // Reset to initial posts when search is cleared
-      setStartIndex(0);
-      setEndIndex(postsPerScroll);
-      setEndReached(false);
-      handleRefresh();
-    }
-  };
-
   useEffect(() => {
+    if (isSearching) return;
     const fetchPosts = async (start: number, end: number) => {
-      if (start >= totalPosts || start >= end || end >= totalPosts) {
-        return;
-      }
+      if (start >= totalPosts || start >= end || end >= totalPosts) return;
       try {
         setLoadingMore(true);
         const postResponse = await getLatestPosts(start, end);
-        if (postResponse.errors) {
-          console.error("Failed to fetch posts:", postResponse.errors);
-        }
-        if (postResponse.data) {
-          const posts: Post[] = postResponse.data;
-          setPosts((prevPosts) => {
-            const existingIds = new Set(prevPosts.map((post) => post._id));
-            const uniqueNewPosts = posts.filter(
-              (post) => !existingIds.has(post._id)
-            );
-            return [...prevPosts, ...uniqueNewPosts];
+        if (postResponse?.data) {
+          const newPosts: Post[] = postResponse?.data;
+          setPosts((prev) => {
+            const existingIds = new Set(prev.map((p) => p._id));
+            const unique = newPosts.filter((p) => !existingIds.has(p._id));
+            return [...prev, ...unique];
           });
         }
-      } catch (error) {
-        console.error("Error fetching posts:", error);
+      } catch (err) {
+        console.error("Error fetching posts:", err);
       } finally {
         setLoadingMore(false);
       }
     };
     fetchPosts(start, end);
-  }, [start, end, totalPosts]);
+  }, [start, end, totalPosts, isSearching]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    // Reset to initial posts
     setStartIndex(0);
     setEndIndex(postsPerScroll);
     setEndReached(false);
     setSearchQuery("");
+    setIsSearching(false);
 
     try {
       const postResponse = await getLatestPosts(0, postsPerScroll);
-      if (postResponse.errors) {
-        console.error("Failed to fetch posts:", postResponse.errors);
-      }
-      if (postResponse.data) {
-        const posts: Post[] = postResponse.data;
-        setPosts(posts);
-      }
-    } catch (error) {
-      console.error("Error fetching posts:", error);
+      if (postResponse?.data) setPosts(postResponse?.data);
+    } catch (err) {
+      console.error("Error refreshing posts:", err);
     }
     setIsRefreshing(false);
   };
 
   const loadMorePosts = () => {
-    if (loadingMore || searchQuery) return;
+    if (loadingMore || isSearching) return;
     if (end >= totalPosts) {
       setEndReached(true);
       return;
     }
-
     setStartIndex(end + 1);
     setEndIndex(end + postsPerScroll);
   };
 
-  const renderPost = ({ item }: { item: Post }) => <PostCard post={item} />;
+  const handleSearch = async () => {
+    if (searchQuery.trim() === "") {
+      setIsSearching(false);
+      handleRefresh();
+      return;
+    }
+    try {
+      setIsRefreshing(true);
+      setIsSearching(true);
+      const searchResponse = await searchPosts(searchQuery, 0, postsPerScroll);
+      if (searchResponse?.data) setPosts(searchResponse?.data);
+    } catch (err) {
+      console.error("Error searching posts:", err);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
-  const renderHeader = () => (
-    <View style={styles.header}>
-      <Text style={styles.title}>
-        <Earth color={Colors.primary} /> LeafScan Community
-      </Text>
-      <Text style={styles.subtitle}>Discover, share, and grow together</Text>
-
-      <View style={styles.searchContainer}>
-        <View style={styles.searchInputContainer}>
-          <Search
-            size={20}
-            color={Colors.textLight}
-            style={styles.searchIcon}
-          />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search posts, plants, or tags..."
-            value={searchQuery}
-            onChangeText={handleSearchTextChange}
-            placeholderTextColor={Colors.textSecondary}
-            returnKeyType="search"
-            onSubmitEditing={handleSearch}
-            clearButtonMode="while-editing"
-            autoCorrect={false}
-            autoCapitalize="none"
-            spellCheck={false}
-          />
-        </View>
-
-        <TouchableOpacity style={styles.filterButton}>
-          <Filter size={22} color={Colors.primary} />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>
-          {searchQuery ? `Search Results (${posts.length})` : "Latest Posts"}
-        </Text>
-        <Leaf size={18} color={Colors.primary} style={styles.sectionIcon} />
-      </View>
-    </View>
+  const handleSearchTextChange = useCallback(
+    (text: string) => {
+      setSearchQuery(text);
+      if (text.trim() === "" && isSearching) {
+        setIsSearching(false);
+        handleRefresh();
+      }
+    },
+    [isSearching]
   );
+
+  const renderPost = ({ item }: { item: Post }) => <PostCard post={item} />;
 
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
       <Text style={styles.emptyTitle}>No posts found</Text>
       <Text style={styles.emptyText}>
-        {searchQuery
+        {isSearching
           ? "Try adjusting your search terms"
           : "Be the first to share your plant journey!"}
       </Text>
@@ -194,7 +204,6 @@ export default function HomePage() {
 
   const renderFooter = () => {
     if (!loadingMore) return null;
-
     return (
       <View style={styles.loadingFooter}>
         <ActivityIndicator size="large" color={Colors.primary} />
@@ -209,7 +218,15 @@ export default function HomePage() {
         data={posts}
         renderItem={renderPost}
         keyExtractor={(item) => item._id}
-        ListHeaderComponent={renderHeader}
+        ListHeaderComponent={
+          <Header
+            searchQuery={searchQuery}
+            onChange={handleSearchTextChange}
+            onSearch={handleSearch}
+            isSearching={isSearching}
+            postsCount={posts.length}
+          />
+        }
         ListEmptyComponent={renderEmpty}
         ListFooterComponent={renderFooter}
         refreshControl={
@@ -236,15 +253,15 @@ export default function HomePage() {
       )}
       <TouchableOpacity
         style={styles.newPostButton}
-        onPress={() => {
-          router.push("/(forum)/post/new");
-        }}
+        onPress={() => router.push("/(forum)/post/new")}
       >
         <Plus size={24} color="#fff" />
       </TouchableOpacity>
     </SafeAreaView>
   );
 }
+
+// ⬅️ keep your existing styles object here
 
 const styles = StyleSheet.create({
   container: {

@@ -59,8 +59,8 @@ export default function CommentsPage() {
       try {
         setLoading(true);
         const PostResponse = await getPostById(postId);
-        if (PostResponse.errors) {
-          console.error("Failed to fetch post:", PostResponse.errors);
+        if (PostResponse?.errors) {
+          console.error("Failed to fetch post:", PostResponse?.errors);
         }
         if (PostResponse.data) {
           setPost(PostResponse.data);
@@ -77,8 +77,8 @@ export default function CommentsPage() {
       try {
         setLoading(true);
         const commentsResponse = await getCommentsByPostId(postId);
-        if (commentsResponse.errors) {
-          console.error("Failed to fetch comments:", commentsResponse.errors);
+        if (commentsResponse?.errors) {
+          console.error("Failed to fetch comments:", commentsResponse?.errors);
         }
         if (commentsResponse.data) {
           setComments(commentsResponse.data);
@@ -108,7 +108,7 @@ export default function CommentsPage() {
     const commentResponse = await addComment(newCommentData);
 
     if (commentResponse?.errors) {
-      console.error("Failed to add comment:", commentResponse.errors);
+      console.error("Failed to add comment:", commentResponse?.errors);
       Alert.alert("Error", "Failed to post your comment. Please try again.");
     }
     if (commentResponse?.data) {
@@ -223,7 +223,7 @@ export default function CommentsPage() {
     if (!selectedComment) return;
     const deleteResponse = await deleteComment(selectedComment._id);
     if (deleteResponse?.errors) {
-      console.error("Failed to delete comment:", deleteResponse.errors);
+      console.error("Failed to delete comment:", deleteResponse?.errors);
       Alert.alert("Error", "Failed to delete the comment. Please try again.");
       return;
     }
