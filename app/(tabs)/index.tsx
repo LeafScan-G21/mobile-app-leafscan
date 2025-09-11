@@ -2,7 +2,10 @@ import { router } from "expo-router";
 import { Camera, Cloud, Leaf, MapPin } from "lucide-react-native";
 import React, { useState } from "react";
 import {
-  Alert, 
+  Alert,
+  Image,
+  Modal,
+  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -11,28 +14,15 @@ import {
   View,
 } from "react-native";
 
-import { launchCamera, launchImageLibrary } from "react-native-image-picker";
 import * as ImagePicker from 'expo-image-picker';
 
 export default function HomeScreen() {
 
-    // const openCamera = () => {
-    // launchCamera({ mediaType: "photo" }, (response) => {
-    //   if (response.didCancel) {
-    //     console.log("User cancelled camera");
-    //   } else if (response.errorCode) {
-    //     Alert.alert("Error", response.errorMessage);
-    //   } else if (response.assets && response.assets.length > 0) {
-    //     console.log("Captured Image:", response.assets[0].uri);
-    //   } else {
-    //     Alert.alert("Error", "No image captured.");
-    //   }
-    // });
-    // };
 
     //Open Camera and handle permissions
-    const [cameraPhoto, setCameraPhoto] = useState<string | null>(null);
-    const openCamera = async () => {
+  const [cameraPhoto, setCameraPhoto] = useState<string | null>(null);
+  const [modalVisible, setModalVisible] = useState(false);
+  const openCamera = async () => {
      
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
 
@@ -55,17 +45,16 @@ export default function HomeScreen() {
      
     if (!result.canceled && result.assets && result.assets.length > 0) {
       setCameraPhoto(result.assets[0].uri);
+      setModalVisible(true);
     }
   };
 
 
     //Open Gallery and handle permissions
   const [galleryPhoto, setGalleryPhoto] = useState<string | null>(null);
+  const [galleryModalVisible, setGalleryModalVisible] = useState(false);
   const openGallery = async () => {
-    
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-
-    
     if (status !== 'granted') {
       Alert.alert(
         'Permission Denied',
@@ -73,16 +62,14 @@ export default function HomeScreen() {
       );
       return;
     }
-
-     
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       quality: 1,
     });
- 
     if (!result.canceled && result.assets && result.assets.length > 0) {
       setGalleryPhoto(result.assets[0].uri);
+      setGalleryModalVisible(true);
     }
   };
 
@@ -104,29 +91,141 @@ export default function HomeScreen() {
         <View style={styles.quickActions}>
           <TouchableOpacity
             style={styles.primaryAction}
-            onPress={openCamera}
+            onPress={() => {
+              if (cameraPhoto) {
+                setModalVisible(true);
+              } else {
+                openCamera();
+              }
+            }}
           >
+            {cameraPhoto && (
+              <Image
+                source={{ uri: cameraPhoto }}
+                style={StyleSheet.absoluteFillObject}
+                resizeMode="cover"
+              />
+            )}
             <View style={styles.actionIconContainer}>
-              <Camera size={32} color="#FFFFFF" strokeWidth={2} />
+              {!cameraPhoto && (
+                <Camera size={32} color="#FFFFFF" strokeWidth={2} />
+              )}
             </View>
             <Text style={styles.primaryActionTitle}>Scan Plant</Text>
             <Text style={styles.primaryActionSubtitle}>
               Take a photo to diagnose diseases
             </Text>
           </TouchableOpacity>
+
+          {/* Modal for image preview, retake, upload */}
+          <Modal
+            visible={modalVisible}
+            transparent={true}
+            animationType="fade"
+            onRequestClose={() => setModalVisible(false)}
+          >
+            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' }}>
+              {cameraPhoto && (
+                <Image
+                  source={{ uri: cameraPhoto }}
+                  style={{ width: '90%', height: '60%', borderRadius: 16, marginBottom: 24 }}
+                  resizeMode="contain"
+                />
+              )}
+              <View style={{ flexDirection: 'row', gap: 16 }}>
+                <Pressable
+                  style={{ backgroundColor: '#22C55E', padding: 16, borderRadius: 8, marginRight: 8 }}
+                  onPress={() => {
+                    setModalVisible(false);
+                    openCamera();
+                  }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Retake</Text>
+                </Pressable>
+                <Pressable
+                  style={{ backgroundColor: '#3B82F6', padding: 16, borderRadius: 8 }}
+                  onPress={() => {
+                    // TODO: Add upload logic here
+                    setModalVisible(false);
+                  }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Upload</Text>
+                </Pressable>
+              </View>
+              <Pressable onPress={() => setModalVisible(false)} style={{ marginTop: 24 }}>
+                <Text style={{ color: '#fff', textDecorationLine: 'underline' }}>Close</Text>
+              </Pressable>
+            </View>
+          </Modal>
           
           <TouchableOpacity
             style={[styles.primaryAction, { backgroundColor: '#3B82F6', marginTop: 8 }]}
-            onPress={openGallery}
+            onPress={() => {
+              if (galleryPhoto) {
+                setGalleryModalVisible(true);
+              } else {
+                openGallery();
+              }
+            }}
           >
+            {galleryPhoto && (
+              <Image
+                source={{ uri: galleryPhoto }}
+                style={StyleSheet.absoluteFillObject}
+                resizeMode="cover"
+              />
+            )}
             <View style={styles.actionIconContainer}>
-              <Cloud size={32} color="#FFFFFF" strokeWidth={2} />
+              {!galleryPhoto && (
+                <Cloud size={32} color="#FFFFFF" strokeWidth={2} />
+              )}
             </View>
             <Text style={styles.primaryActionTitle}>Upload from Gallery</Text>
             <Text style={styles.primaryActionSubtitle}>
               Select a photo from your device
             </Text>
           </TouchableOpacity>
+
+          {/* Modal for gallery image preview, retake, upload */}
+          <Modal
+            visible={galleryModalVisible}
+            transparent={true}
+            animationType="fade"
+            onRequestClose={() => setGalleryModalVisible(false)}
+          >
+            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' }}>
+              {galleryPhoto && (
+                <Image
+                  source={{ uri: galleryPhoto }}
+                  style={{ width: '90%', height: '60%', borderRadius: 16, marginBottom: 24 }}
+                  resizeMode="contain"
+                />
+              )}
+              <View style={{ flexDirection: 'row', gap: 16 }}>
+                <Pressable
+                  style={{ backgroundColor: '#3B82F6', padding: 16, borderRadius: 8, marginRight: 8 }}
+                  onPress={() => {
+                    setGalleryModalVisible(false);
+                    openGallery();
+                  }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Retake</Text>
+                </Pressable>
+                <Pressable
+                  style={{ backgroundColor: '#22C55E', padding: 16, borderRadius: 8 }}
+                  onPress={() => {
+                    // TODO: Add upload logic here
+                    setGalleryModalVisible(false);
+                  }}
+                >
+                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Upload</Text>
+                </Pressable>
+              </View>
+              <Pressable onPress={() => setGalleryModalVisible(false)} style={{ marginTop: 24 }}>
+                <Text style={{ color: '#fff', textDecorationLine: 'underline' }}>Close</Text>
+              </Pressable>
+            </View>
+          </Modal>
 
           <View style={styles.secondaryActions}>
             <TouchableOpacity style={styles.secondaryAction}>
