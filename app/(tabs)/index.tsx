@@ -1,7 +1,8 @@
 import { router } from "expo-router";
 import { Camera, Cloud, Leaf, MapPin } from "lucide-react-native";
-import React from "react";
+import React, { useState } from "react";
 import {
+  Alert, 
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -10,10 +11,86 @@ import {
   View,
 } from "react-native";
 
+import { launchCamera, launchImageLibrary } from "react-native-image-picker";
+import * as ImagePicker from 'expo-image-picker';
+
 export default function HomeScreen() {
+
+    // const openCamera = () => {
+    // launchCamera({ mediaType: "photo" }, (response) => {
+    //   if (response.didCancel) {
+    //     console.log("User cancelled camera");
+    //   } else if (response.errorCode) {
+    //     Alert.alert("Error", response.errorMessage);
+    //   } else if (response.assets && response.assets.length > 0) {
+    //     console.log("Captured Image:", response.assets[0].uri);
+    //   } else {
+    //     Alert.alert("Error", "No image captured.");
+    //   }
+    // });
+    // };
+
+    //Open Camera and handle permissions
+    const [cameraPhoto, setCameraPhoto] = useState<string | null>(null);
+    const openCamera = async () => {
+     
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+
+     
+    if (status !== 'granted') {
+      Alert.alert(
+        'Permission Denied',
+        'Sorry, we need camera roll permissions to make this work!',
+      );
+      return;
+    }
+
+     
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,  
+      quality: 1,
+    });
+
+     
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      setCameraPhoto(result.assets[0].uri);
+    }
+  };
+
+
+    //Open Gallery and handle permissions
+  const [galleryPhoto, setGalleryPhoto] = useState<string | null>(null);
+  const openGallery = async () => {
+    
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+    
+    if (status !== 'granted') {
+      Alert.alert(
+        'Permission Denied',
+        'Sorry, we need gallery permissions to make this work!',
+      );
+      return;
+    }
+
+     
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      quality: 1,
+    });
+ 
+    if (!result.canceled && result.assets && result.assets.length > 0) {
+      setGalleryPhoto(result.assets[0].uri);
+    }
+  };
+
   return (
+
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
+        
         <View style={styles.header}>
           <View style={styles.titleContainer}>
             <Leaf size={28} color="#22C55E" strokeWidth={2} />
@@ -22,14 +99,32 @@ export default function HomeScreen() {
           <Text style={styles.subtitle}>Diagnose your plants instantly</Text>
         </View>
 
+        
+
         <View style={styles.quickActions}>
-          <TouchableOpacity style={styles.primaryAction}>
+          <TouchableOpacity
+            style={styles.primaryAction}
+            onPress={openCamera}
+          >
             <View style={styles.actionIconContainer}>
               <Camera size={32} color="#FFFFFF" strokeWidth={2} />
             </View>
             <Text style={styles.primaryActionTitle}>Scan Plant</Text>
             <Text style={styles.primaryActionSubtitle}>
               Take a photo to diagnose diseases
+            </Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={[styles.primaryAction, { backgroundColor: '#3B82F6', marginTop: 8 }]}
+            onPress={openGallery}
+          >
+            <View style={styles.actionIconContainer}>
+              <Cloud size={32} color="#FFFFFF" strokeWidth={2} />
+            </View>
+            <Text style={styles.primaryActionTitle}>Upload from Gallery</Text>
+            <Text style={styles.primaryActionSubtitle}>
+              Select a photo from your device
             </Text>
           </TouchableOpacity>
 
