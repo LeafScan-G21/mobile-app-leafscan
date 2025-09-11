@@ -140,12 +140,12 @@ const EditPostModal = ({
       }
 
       const updateResponse = await updatePost(post._id, postData);
-      if (updateResponse.errors) {
-        console.error("Error updating post:", updateResponse.errors);
-        ////toast.error(updateResponse.errors || "Failed to update post");
+      if (updateResponse?.errors) {
+        console.error("Error updating post:", updateResponse?.errors);
+        ////toast.error(updateResponse?.errors || "Failed to update post");
         return;
       }
-      if (updateResponse.data) {
+      if (updateResponse?.data) {
         ////toast.success("Post updated successfully!");
         onClose();
         // window.location.reload(); // Reload to reflect changes
