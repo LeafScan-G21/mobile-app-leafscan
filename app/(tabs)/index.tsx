@@ -15,8 +15,53 @@ import {
 } from "react-native";
 
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system';
 
 export default function HomeScreen() {
+
+
+
+
+
+  const uploadImage = async (uri: string) => {
+    try {
+      // Get file info
+      const fileInfo = await FileSystem.getInfoAsync(uri);
+      if (!fileInfo.exists) {
+        throw new Error('File does not exist');
+      }
+
+      // Create FormData
+      const formData = new FormData();
+      formData.append('file', {
+        uri,
+        name: 'upload.jpg', // or extract from uri
+        type: 'image/jpeg', // or 'image/png'
+      } as any);
+
+      // Send POST request
+      //update this using your local IP address
+      const response = await fetch('http://192.168.27.225:8000/api/v1/upload', { 
+        method: 'POST',
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Upload failed: ${errorText}`);
+      }
+
+      const data = await response.json();
+      console.log('Upload success:', data);
+      // Handle success (show message, update UI, etc.)
+    } catch (error) {
+      console.error('Upload error:', error);
+      // Handle error (show message, etc.)
+    }
+  };
 
 
     //Open Camera and handle permissions
@@ -144,9 +189,11 @@ export default function HomeScreen() {
                 </Pressable>
                 <Pressable
                   style={{ backgroundColor: '#3B82F6', padding: 16, borderRadius: 8 }}
-                  onPress={() => {
-                    // TODO: Add upload logic here
-                    setModalVisible(false);
+                  onPress={async() => {
+                    if (cameraPhoto) {
+                    await uploadImage(cameraPhoto);
+                      setModalVisible(false);
+                    }
                   }}
                 >
                   <Text style={{ color: '#fff', fontWeight: 'bold' }}>Upload</Text>
@@ -213,9 +260,12 @@ export default function HomeScreen() {
                 </Pressable>
                 <Pressable
                   style={{ backgroundColor: '#22C55E', padding: 16, borderRadius: 8 }}
-                  onPress={() => {
-                    // TODO: Add upload logic here
-                    setGalleryModalVisible(false);
+                  onPress={async() => {
+                    if (galleryPhoto) {
+                        await uploadImage(galleryPhoto);
+                        setGalleryModalVisible(false);
+                      }
+                  
                   }}
                 >
                   <Text style={{ color: '#fff', fontWeight: 'bold' }}>Upload</Text>
