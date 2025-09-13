@@ -10,10 +10,10 @@ import mime from "mime";
 import { Alert } from "react-native";
 
 const FORUM_URL = FORUM_SERVICE_URL;
-console.log("Forum Service URL:", FORUM_URL);
+//console.log("Forum Service URL:", FORUM_URL);
 
 export const getLatestPosts = async (start: number, limit: number) => {
-  //console.log("Fetching latest posts from:", FORUM_URL);
+  ////console.log("Fetching latest posts from:", FORUM_URL);
   try {
     const response = await axios.get(`${FORUM_URL}/post/latest`, {
       params: { start, limit },
@@ -22,7 +22,7 @@ export const getLatestPosts = async (start: number, limit: number) => {
         "Content-Type": "application/json",
       },
     });
-    console.log(response);
+    //console.log(response);
     return response.data;
   } catch (error) {
     console.error("Error fetching latest posts:", error);
@@ -125,10 +125,10 @@ const checkFile = async (uri: string) => {
   try {
     const fileInfo = await FileSystem.getInfoAsync(uri);
     if (!fileInfo.exists) {
-      console.log("File does not exist at path:", uri);
+      //console.log("File does not exist at path:", uri);
       return false;
     }
-    console.log("File exists at path:", uri);
+    //console.log("File exists at path:", uri);
     return true;
   } catch (error) {
     console.error("Error checking file:", error);
@@ -145,7 +145,7 @@ export const uploadPostImages = async (
 
   for (let i = 0; i < images.length; i++) {
     const img = images[i];
-    console.log("Uploading image:", img.uri);
+    ////console.log("Uploading image:", img.uri);
 
     const uri = img.uri.startsWith("file://") ? img.uri : `file://${img.uri}`;
 
@@ -174,7 +174,7 @@ export const uploadPostImages = async (
       },
     });
 
-    console.log("Upload success:", response.data);
+    //console.log("Upload success:", response.data);
     return response.data.data;
   } catch (error: any) {
     console.error(

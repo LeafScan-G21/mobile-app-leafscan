@@ -110,7 +110,17 @@ export default function PostCard({ post }: PostCardProps) {
 function getTimeAgo(dateString: string): string {
   const date = new Date(dateString);
   const now = new Date();
-  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+  // Get timezone offset in milliseconds
+  const timezoneOffset = now.getTimezoneOffset() * 60 * 1000;
+
+  // Adjust both dates to local timezone
+  const localDate = new Date(date.getTime() - timezoneOffset);
+  const localNow = new Date(now.getTime() - timezoneOffset);
+
+  const diffInSeconds = Math.floor(
+    (localNow.getTime() - localDate.getTime()) / 1000
+  );
 
   if (diffInSeconds < 60) return "just now";
   if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
@@ -132,6 +142,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+    marginBottom: 30,
   },
   header: {
     marginBottom: Spacing.sm,

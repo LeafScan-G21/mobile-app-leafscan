@@ -1,15 +1,16 @@
+import HomeButton from "@/components/forum/ForumFooter";
 import PostCard from "@/components/forum/PostCard";
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
 import {
   getLatestPostCount,
   getLatestPosts,
+  getSearchPostCount,
   searchPosts,
 } from "@/services/forum/post";
 import { Post } from "@/types/forum";
-import { router } from "expo-router";
-import { Earth, Leaf, Plus, Search } from "lucide-react-native";
-import React, { useCallback, useEffect, useState } from "react";
+import { Earth, Leaf, Search } from "lucide-react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -22,6 +23,7 @@ import {
   View,
 } from "react-native";
 
+/* ---------------- Header (memoized) ---------------- */
 const Header = React.memo(
   ({
     searchQuery,
@@ -70,14 +72,16 @@ const Header = React.memo(
           </TouchableOpacity>
         </View>
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>
-            {isSearching
-              ? `Search Results for '${searchQuery}' (${postsCount})`
-              : "Latest Posts"}
-          </Text>
-          <Leaf size={18} color={Colors.primary} style={styles.sectionIcon} />
-        </View>
+        {postsCount > 0 && (
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>
+              {isSearching
+                ? `Search Results for '${searchQuery}' (${postsCount})`
+                : "Latest Posts"}
+            </Text>
+            <Leaf size={18} color={Colors.primary} style={styles.sectionIcon} />
+          </View>
+        )}
       </View>
     );
   }
@@ -85,132 +89,220 @@ const Header = React.memo(
 
 Header.displayName = "Header";
 
+/* ---------------- HomePage ---------------- */
 export default function HomePage() {
   const [posts, setPosts] = useState<Post[]>([]);
+
   const [searchQuery, setSearchQuery] = useState("");
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [start, setStartIndex] = useState(0);
-  const [end, setEndIndex] = useState(5);
-  const postsPerScroll = 5;
-  const [totalPosts, setTotalPosts] = useState(20);
-  const [endReached, setEndReached] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
 
-  useEffect(() => {
-    const getPostsCount = async () => {
-      try {
-        const countResponse = await getLatestPostCount();
-        if (countResponse?.data) setTotalPosts(countResponse?.data);
-      } catch (error) {
-        console.error("Error fetching post count:", error);
-      }
-    };
-    getPostsCount();
-  }, []);
+  const postsPerScroll = 5;
+  const [start, setStart] = useState(0);
+  const [limit, setLimit] = useState(postsPerScroll);
+
+  const [totalPosts, setTotalPosts] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+
+  const fetchIdRef = useRef(0);
+  const countDebounceRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (isSearching) return;
-    const fetchPosts = async (start: number, end: number) => {
-      if (start >= totalPosts || start >= end || end >= totalPosts) return;
+    if (countDebounceRef.current) {
+      clearTimeout(countDebounceRef.current);
+    }
+
+    countDebounceRef.current = window.setTimeout(async () => {
       try {
-        setLoadingMore(true);
-        const postResponse = await getLatestPosts(start, end);
-        if (postResponse?.data) {
-          const newPosts: Post[] = postResponse?.data;
-          setPosts((prev) => {
-            const existingIds = new Set(prev.map((p) => p._id));
-            const unique = newPosts.filter((p) => !existingIds.has(p._id));
-            return [...prev, ...unique];
-          });
+        if (isSearching && searchQuery.trim() !== "") {
+          const resp = await getSearchPostCount(searchQuery.trim());
+          if (resp?.data !== undefined) setTotalPosts(resp.data);
+          else setTotalPosts(0);
+        } else {
+          const resp = await getLatestPostCount();
+          if (resp?.data !== undefined) setTotalPosts(resp.data);
+          else setTotalPosts(0);
         }
       } catch (err) {
-        console.error("Error fetching posts:", err);
-      } finally {
-        setLoadingMore(false);
+        console.error("Error fetching post count:", err);
+      }
+    }, 1000);
+
+    return () => {
+      if (countDebounceRef.current) {
+        clearTimeout(countDebounceRef.current);
       }
     };
-    fetchPosts(start, end);
-  }, [start, end, totalPosts, isSearching]);
+  }, [isSearching, searchQuery]);
 
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    setStartIndex(0);
-    setEndIndex(postsPerScroll);
-    setEndReached(false);
-    setSearchQuery("");
-    setIsSearching(false);
+  const fetchPosts = useCallback(
+    async (
+      s: number,
+      lim: number,
+      options?: { replace?: boolean; triggeredByRefresh?: boolean }
+    ) => {
+      const myFetchId = ++fetchIdRef.current; // token to prevent race conditions
+      if (s >= totalPosts && totalPosts !== 0) {
+        // nothing to fetch
+        setHasMore(false);
+        return [];
+      }
 
-    try {
-      const postResponse = await getLatestPosts(0, postsPerScroll);
-      if (postResponse?.data) setPosts(postResponse?.data);
-    } catch (err) {
-      console.error("Error refreshing posts:", err);
-    }
-    setIsRefreshing(false);
-  };
+      const safeLimit = Math.max(
+        0,
+        Math.min(lim, Math.max(0, totalPosts - s || lim))
+      );
+      if (safeLimit <= 0 && totalPosts !== 0) {
+        setHasMore(false);
+        return [];
+      }
 
-  const loadMorePosts = () => {
-    if (loadingMore || isSearching) return;
-    if (end >= totalPosts) {
-      setEndReached(true);
-      return;
-    }
-    setStartIndex(end + 1);
-    setEndIndex(end + postsPerScroll);
-  };
+      try {
+        if (!options?.replace) setLoadingMore(true);
+        const resp =
+          isSearching && searchQuery.trim() !== ""
+            ? await searchPosts(searchQuery.trim(), s, safeLimit)
+            : await getLatestPosts(s, safeLimit);
 
-  const handleSearch = async () => {
-    if (searchQuery.trim() === "") {
-      setIsSearching(false);
-      handleRefresh();
-      return;
-    }
-    try {
-      setIsRefreshing(true);
-      setIsSearching(true);
-      const searchResponse = await searchPosts(searchQuery, 0, postsPerScroll);
-      if (searchResponse?.data) setPosts(searchResponse?.data);
-    } catch (err) {
-      console.error("Error searching posts:", err);
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
+        if (myFetchId !== fetchIdRef.current) {
+          return [];
+        }
 
-  const handleSearchTextChange = useCallback(
-    (text: string) => {
-      setSearchQuery(text);
-      if (text.trim() === "" && isSearching) {
-        setIsSearching(false);
-        handleRefresh();
+        const fetched: Post[] = resp?.data ?? [];
+
+        setPosts((prev) => {
+          if (options?.replace) {
+            return fetched;
+          }
+          const existing = new Set(prev.map((p) => p._id));
+          const unique = fetched.filter((p) => !existing.has(p._id));
+          return [...prev, ...unique];
+        });
+
+        if (fetched.length < safeLimit || s + fetched.length >= totalPosts) {
+          setHasMore(false);
+        } else {
+          setHasMore(true);
+        }
+
+        return fetched;
+      } catch (err) {
+        console.error("Error fetching posts:", err);
+        return [];
+      } finally {
+        if (myFetchId === fetchIdRef.current) {
+          setLoadingMore(false);
+          if (options?.triggeredByRefresh) setIsRefreshing(false);
+        }
       }
     },
-    [isSearching]
+    [isSearching, searchQuery, totalPosts]
   );
 
+  /* ---------------- effect: initial & pagination fetch ---------------- */
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (limit <= 0) return;
+
+      const replace = start === 0;
+      const fetched = await fetchPosts(start, limit, { replace });
+
+      if (!cancelled && replace && fetched.length === 0) {
+        setPosts([]);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [start, limit, fetchPosts]);
+
+  /* ---------------- handlers ---------------- */
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    setStart(0);
+    setLimit(postsPerScroll);
+    setHasMore(true);
+    setIsSearching(false);
+    setSearchQuery("");
+    setPosts([]);
+    await fetchPosts(0, postsPerScroll, {
+      replace: true,
+      triggeredByRefresh: true,
+    });
+  }, [fetchPosts]);
+
+  const loadMorePosts = useCallback(() => {
+    if (loadingMore || !hasMore) return;
+    const nextStart = posts.length;
+    if (nextStart >= totalPosts && totalPosts !== 0) {
+      setHasMore(false);
+      return;
+    }
+    setStart(nextStart);
+    setLimit(postsPerScroll);
+  }, [loadingMore, hasMore, posts.length, totalPosts]);
+
+  const handleSearch = useCallback(async () => {
+    const q = searchQuery.trim();
+    if (q === "") {
+      setIsSearching(false);
+      setStart(0);
+      setLimit(postsPerScroll);
+      setHasMore(true);
+      setPosts([]);
+      return;
+    }
+
+    setIsSearching(true);
+    setStart(0);
+    setLimit(postsPerScroll);
+    setHasMore(true);
+    setPosts([]);
+    await fetchPosts(0, postsPerScroll, { replace: true });
+  }, [searchQuery, fetchPosts]);
+
+  const handleSearchTextChange = useCallback((text: string) => {
+    setSearchQuery(text);
+    if (text.trim() === "") {
+      setIsSearching(false);
+      setStart(0);
+      setLimit(postsPerScroll);
+      setHasMore(true);
+      setPosts([]);
+    }
+  }, []);
+
+  /* ---------------- render helpers ---------------- */
   const renderPost = ({ item }: { item: Post }) => <PostCard post={item} />;
 
-  const renderEmpty = () => (
-    <View style={styles.emptyContainer}>
-      <Text style={styles.emptyTitle}>No posts found</Text>
-      <Text style={styles.emptyText}>
-        {isSearching
-          ? "Try adjusting your search terms"
-          : "Be the first to share your plant journey!"}
-      </Text>
-    </View>
-  );
+  const renderEmpty = () =>
+    posts.length === 0 && !isRefreshing && !loadingMore ? (
+      <View style={styles.emptyContainer}>
+        <Text style={styles.emptyTitle}>No posts found</Text>
+        <Text style={styles.emptyText}>
+          {isSearching
+            ? "Try adjusting your search terms"
+            : "Be the first to share your plant journey!"}
+        </Text>
+      </View>
+    ) : null;
 
   const renderFooter = () => {
     if (!loadingMore) return null;
     return (
       <View style={styles.loadingFooter}>
         <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={styles.loadingText}>Loading more posts...</Text>
+        <Text style={styles.loadingText}>
+          Loading {posts.length > 0 ? "more " : ""}posts...
+        </Text>
       </View>
     );
   };
+
+  const bottomPadding = 90;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -224,7 +316,7 @@ export default function HomePage() {
             onChange={handleSearchTextChange}
             onSearch={handleSearch}
             isSearching={isSearching}
-            postsCount={posts.length}
+            postsCount={totalPosts}
           />
         }
         ListEmptyComponent={renderEmpty}
@@ -241,28 +333,27 @@ export default function HomePage() {
         onEndReachedThreshold={0.3}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={
-          posts.length === 0 ? styles.emptyList : undefined
+          posts.length === 0
+            ? [styles.emptyList, { paddingBottom: bottomPadding }]
+            : { paddingBottom: bottomPadding }
         }
       />
-      {endReached && (
+
+      {!hasMore && posts.length > 0 && (
         <View style={{ alignItems: "center", padding: Spacing.md }}>
           <Text style={{ color: Colors.textSecondary }}>
             You&apos;ve reached the end of the posts.
           </Text>
         </View>
       )}
-      <TouchableOpacity
-        style={styles.newPostButton}
-        onPress={() => router.push("/(forum)/post/new")}
-      >
-        <Plus size={24} color="#fff" />
-      </TouchableOpacity>
+
+      {/* Footer - ensure ForumFooter is absolutely positioned itself */}
+      <HomeButton />
     </SafeAreaView>
   );
 }
 
-// ⬅️ keep your existing styles object here
-
+/* ---------------- styles ---------------- */
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -344,7 +435,6 @@ const styles = StyleSheet.create({
   sectionIcon: {
     marginLeft: 8,
   },
-
   emptyContainer: {
     alignItems: "center",
     paddingVertical: Spacing.xxl,
@@ -374,21 +464,5 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: Spacing.sm,
     fontWeight: "500",
-  },
-  newPostButton: {
-    position: "absolute",
-    bottom: Spacing.lg,
-    right: Spacing.lg,
-    backgroundColor: Colors.primary,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: Colors.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4.65,
-    elevation: 8,
   },
 });
