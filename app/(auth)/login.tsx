@@ -40,14 +40,17 @@ export default function LoginScreen() {
       setIsLoading(false);
       return;
     }
-    Alert.alert("Success", "Account created successfully");
+    Alert.alert("Success", "User Logged in successfully");
     router.replace('/(tabs)/');
     setIsLoading(false);
   };
 
+  
+
   const redirectUri = AuthSession.makeRedirectUri({
     useProxy: true,
   });
+  
 
   const [request, response, promptAsync] = Google.useAuthRequest({
     expoClientId: "648742039986-6rjnfu8l267m4eqmna2dmbji4h9m6ghj.apps.googleusercontent.com",
@@ -127,6 +130,9 @@ export default function LoginScreen() {
               }
             </TouchableOpacity>
           </View>
+          <Link href={'(auth)/forgot-password'} asChild>
+            <TouchableOpacity><Text>Forgot Password</Text></TouchableOpacity>
+          </Link>
 
           <TouchableOpacity 
             style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}

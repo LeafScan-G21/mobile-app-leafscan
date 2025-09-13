@@ -1,7 +1,7 @@
 import axios from "axios";
 // eslint-disable-next-line import/no-unresolved
 
-const FORUM_URL = "http://10.10.9.81:8003";
+const FORUM_URL = "http://10.239.65.198:8003";
 export const addPostVote = async (postId: string, vote_type: number) => {
   try {
     const response = await axios.post(

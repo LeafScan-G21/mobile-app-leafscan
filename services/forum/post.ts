@@ -3,7 +3,7 @@ import axios from "axios";
 import { PostCreateSchema, PostUpdateSchema } from "@/types/forum";
 // eslint-disable-next-line import/no-unresolved
 
-const FORUM_URL = "http://10.10.9.81:8003";
+const FORUM_URL = "http://10.239.65.198:8003";
 
 export const getLatestPosts = async (start: number, limit: number) => {
   try {

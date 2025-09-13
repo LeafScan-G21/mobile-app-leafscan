@@ -1,7 +1,7 @@
 // eslint-disable-next-line import/no-unresolved
 import axios from "axios";
 
-const FORUM_URL = "http://10.10.9.81:8003";
+const FORUM_URL = "http://10.239.65.198:8003";
 
 export const addComment = async (commentData: string) => {
   try {
