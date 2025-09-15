@@ -14,40 +14,39 @@ import {
   View,
 } from "react-native";
 
-import * as ImagePicker from 'expo-image-picker';
-import * as FileSystem from 'expo-file-system';
+import { IMAGE_UPLOAD_SERVICE_URL } from "@env";
+import * as FileSystem from "expo-file-system";
+import * as ImagePicker from "expo-image-picker";
 
 export default function HomeScreen() {
-
-
-
-
-
   const uploadImage = async (uri: string) => {
     try {
       // Get file info
       const fileInfo = await FileSystem.getInfoAsync(uri);
       if (!fileInfo.exists) {
-        throw new Error('File does not exist');
+        throw new Error("File does not exist");
       }
 
       // Create FormData
       const formData = new FormData();
-      formData.append('file', {
+      formData.append("file", {
         uri,
-        name: 'upload.jpg', // or extract from uri
-        type: 'image/jpeg', // or 'image/png'
+        name: "upload.jpg", // or extract from uri
+        type: "image/jpeg", // or 'image/png'
       } as any);
 
       // Send POST request
       //update this using your local IP address
-      const response = await fetch('http://192.168.27.225:8000/api/v1/upload', { 
-        method: 'POST',
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-        body: formData,
-      });
+      const response = await fetch(
+        `${IMAGE_UPLOAD_SERVICE_URL}/api/v1/upload`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+          body: formData,
+        }
+      );
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -55,55 +54,49 @@ export default function HomeScreen() {
       }
 
       const data = await response.json();
-      console.log('Upload success:', data);
+      console.log("Upload success:", data);
       // Handle success (show message, update UI, etc.)
     } catch (error) {
-      console.error('Upload error:', error);
+      console.error("Upload error:", error);
       // Handle error (show message, etc.)
     }
   };
 
-
-    //Open Camera and handle permissions
+  //Open Camera and handle permissions
   const [cameraPhoto, setCameraPhoto] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const openCamera = async () => {
-     
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
 
-     
-    if (status !== 'granted') {
+    if (status !== "granted") {
       Alert.alert(
-        'Permission Denied',
-        'Sorry, we need camera roll permissions to make this work!',
+        "Permission Denied",
+        "Sorry, we need camera roll permissions to make this work!"
       );
       return;
     }
 
-     
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,  
+      allowsEditing: true,
       quality: 1,
     });
 
-     
     if (!result.canceled && result.assets && result.assets.length > 0) {
       setCameraPhoto(result.assets[0].uri);
       setModalVisible(true);
     }
   };
 
-
-    //Open Gallery and handle permissions
+  //Open Gallery and handle permissions
   const [galleryPhoto, setGalleryPhoto] = useState<string | null>(null);
   const [galleryModalVisible, setGalleryModalVisible] = useState(false);
   const openGallery = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== 'granted') {
+    if (status !== "granted") {
       Alert.alert(
-        'Permission Denied',
-        'Sorry, we need gallery permissions to make this work!',
+        "Permission Denied",
+        "Sorry, we need gallery permissions to make this work!"
       );
       return;
     }
@@ -119,10 +112,8 @@ export default function HomeScreen() {
   };
 
   return (
-
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        
         <View style={styles.header}>
           <View style={styles.titleContainer}>
             <Leaf size={28} color="#22C55E" strokeWidth={2} />
@@ -130,8 +121,6 @@ export default function HomeScreen() {
           </View>
           <Text style={styles.subtitle}>Diagnose your plants instantly</Text>
         </View>
-
-        
 
         <View style={styles.quickActions}>
           <TouchableOpacity
@@ -169,44 +158,79 @@ export default function HomeScreen() {
             animationType="fade"
             onRequestClose={() => setModalVisible(false)}
           >
-            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' }}>
+            <View
+              style={{
+                flex: 1,
+                backgroundColor: "rgba(0,0,0,0.85)",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
               {cameraPhoto && (
                 <Image
                   source={{ uri: cameraPhoto }}
-                  style={{ width: '90%', height: '60%', borderRadius: 16, marginBottom: 24 }}
+                  style={{
+                    width: "90%",
+                    height: "60%",
+                    borderRadius: 16,
+                    marginBottom: 24,
+                  }}
                   resizeMode="contain"
                 />
               )}
-              <View style={{ flexDirection: 'row', gap: 16 }}>
+              <View style={{ flexDirection: "row", gap: 16 }}>
                 <Pressable
-                  style={{ backgroundColor: '#22C55E', padding: 16, borderRadius: 8, marginRight: 8 }}
+                  style={{
+                    backgroundColor: "#22C55E",
+                    padding: 16,
+                    borderRadius: 8,
+                    marginRight: 8,
+                  }}
                   onPress={() => {
                     setModalVisible(false);
                     openCamera();
                   }}
                 >
-                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Retake</Text>
+                  <Text style={{ color: "#fff", fontWeight: "bold" }}>
+                    Retake
+                  </Text>
                 </Pressable>
                 <Pressable
-                  style={{ backgroundColor: '#3B82F6', padding: 16, borderRadius: 8 }}
-                  onPress={async() => {
+                  style={{
+                    backgroundColor: "#3B82F6",
+                    padding: 16,
+                    borderRadius: 8,
+                  }}
+                  onPress={async () => {
                     if (cameraPhoto) {
-                    await uploadImage(cameraPhoto);
+                      await uploadImage(cameraPhoto);
                       setModalVisible(false);
                     }
                   }}
                 >
-                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Upload</Text>
+                  <Text style={{ color: "#fff", fontWeight: "bold" }}>
+                    Upload
+                  </Text>
                 </Pressable>
               </View>
-              <Pressable onPress={() => setModalVisible(false)} style={{ marginTop: 24 }}>
-                <Text style={{ color: '#fff', textDecorationLine: 'underline' }}>Close</Text>
+              <Pressable
+                onPress={() => setModalVisible(false)}
+                style={{ marginTop: 24 }}
+              >
+                <Text
+                  style={{ color: "#fff", textDecorationLine: "underline" }}
+                >
+                  Close
+                </Text>
               </Pressable>
             </View>
           </Modal>
-          
+
           <TouchableOpacity
-            style={[styles.primaryAction, { backgroundColor: '#3B82F6', marginTop: 8 }]}
+            style={[
+              styles.primaryAction,
+              { backgroundColor: "#3B82F6", marginTop: 8 },
+            ]}
             onPress={() => {
               if (galleryPhoto) {
                 setGalleryModalVisible(true);
@@ -240,39 +264,70 @@ export default function HomeScreen() {
             animationType="fade"
             onRequestClose={() => setGalleryModalVisible(false)}
           >
-            <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', alignItems: 'center' }}>
+            <View
+              style={{
+                flex: 1,
+                backgroundColor: "rgba(0,0,0,0.85)",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
               {galleryPhoto && (
                 <Image
                   source={{ uri: galleryPhoto }}
-                  style={{ width: '90%', height: '60%', borderRadius: 16, marginBottom: 24 }}
+                  style={{
+                    width: "90%",
+                    height: "60%",
+                    borderRadius: 16,
+                    marginBottom: 24,
+                  }}
                   resizeMode="contain"
                 />
               )}
-              <View style={{ flexDirection: 'row', gap: 16 }}>
+              <View style={{ flexDirection: "row", gap: 16 }}>
                 <Pressable
-                  style={{ backgroundColor: '#3B82F6', padding: 16, borderRadius: 8, marginRight: 8 }}
+                  style={{
+                    backgroundColor: "#3B82F6",
+                    padding: 16,
+                    borderRadius: 8,
+                    marginRight: 8,
+                  }}
                   onPress={() => {
                     setGalleryModalVisible(false);
                     openGallery();
                   }}
                 >
-                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Retake</Text>
+                  <Text style={{ color: "#fff", fontWeight: "bold" }}>
+                    Retake
+                  </Text>
                 </Pressable>
                 <Pressable
-                  style={{ backgroundColor: '#22C55E', padding: 16, borderRadius: 8 }}
-                  onPress={async() => {
+                  style={{
+                    backgroundColor: "#22C55E",
+                    padding: 16,
+                    borderRadius: 8,
+                  }}
+                  onPress={async () => {
                     if (galleryPhoto) {
-                        await uploadImage(galleryPhoto);
-                        setGalleryModalVisible(false);
-                      }
-                  
+                      await uploadImage(galleryPhoto);
+                      setGalleryModalVisible(false);
+                    }
                   }}
                 >
-                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Upload</Text>
+                  <Text style={{ color: "#fff", fontWeight: "bold" }}>
+                    Upload
+                  </Text>
                 </Pressable>
               </View>
-              <Pressable onPress={() => setGalleryModalVisible(false)} style={{ marginTop: 24 }}>
-                <Text style={{ color: '#fff', textDecorationLine: 'underline' }}>Close</Text>
+              <Pressable
+                onPress={() => setGalleryModalVisible(false)}
+                style={{ marginTop: 24 }}
+              >
+                <Text
+                  style={{ color: "#fff", textDecorationLine: "underline" }}
+                >
+                  Close
+                </Text>
               </Pressable>
             </View>
           </Modal>
