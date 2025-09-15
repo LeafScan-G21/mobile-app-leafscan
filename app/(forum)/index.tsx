@@ -3,6 +3,8 @@ import PostCard from "@/components/forum/PostCard";
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
 import {
+  deepSearchPosts,
+  getDeepSearchPostCount,
   getLatestPostCount,
   getLatestPosts,
   getSearchPostCount,
@@ -31,12 +33,16 @@ const Header = React.memo(
     onSearch,
     isSearching,
     postsCount,
+    isDeepSearching,
+    setIsDeepSearching,
   }: {
     searchQuery: string;
     onChange: (text: string) => void;
     onSearch: () => void;
     isSearching: boolean;
     postsCount: number;
+    isDeepSearching: boolean;
+    setIsDeepSearching: (val: boolean) => void;
   }) => {
     return (
       <View style={styles.header}>
@@ -67,8 +73,21 @@ const Header = React.memo(
             />
           </View>
 
-          <TouchableOpacity style={styles.filterButton} onPress={onSearch}>
-            <Search size={22} color={Colors.primary} />
+          <TouchableOpacity
+            style={styles.deepSearchToggle}
+            onPress={() => {
+              setIsDeepSearching(!isDeepSearching);
+            }}
+          >
+            <View
+              style={[
+                styles.checkbox,
+                isDeepSearching && styles.checkboxChecked,
+              ]}
+            >
+              {isDeepSearching && <Text style={styles.checkmark}>✓</Text>}
+            </View>
+            <Text style={styles.deepSearchLabel}>Deep Search</Text>
           </TouchableOpacity>
         </View>
 
@@ -108,6 +127,8 @@ export default function HomePage() {
   const fetchIdRef = useRef(0);
   const countDebounceRef = useRef<number | null>(null);
 
+  const [isDeepSearching, setIsDeepSearching] = useState(false);
+
   useEffect(() => {
     if (countDebounceRef.current) {
       clearTimeout(countDebounceRef.current);
@@ -116,7 +137,9 @@ export default function HomePage() {
     countDebounceRef.current = window.setTimeout(async () => {
       try {
         if (isSearching && searchQuery.trim() !== "") {
-          const resp = await getSearchPostCount(searchQuery.trim());
+          const resp = isDeepSearching
+            ? await getDeepSearchPostCount(searchQuery.trim())
+            : await getSearchPostCount(searchQuery.trim());
           if (resp?.data !== undefined) setTotalPosts(resp.data);
           else setTotalPosts(0);
         } else {
@@ -134,7 +157,7 @@ export default function HomePage() {
         clearTimeout(countDebounceRef.current);
       }
     };
-  }, [isSearching, searchQuery]);
+  }, [isDeepSearching, isSearching, searchQuery]);
 
   const fetchPosts = useCallback(
     async (
@@ -162,8 +185,10 @@ export default function HomePage() {
         if (!options?.replace) setLoadingMore(true);
         const resp =
           isSearching && searchQuery.trim() !== ""
-            ? await searchPosts(searchQuery.trim(), s, safeLimit)
-            : await getLatestPosts(s, safeLimit);
+            ? isDeepSearching
+              ? await deepSearchPosts(searchQuery.trim(), s, safeLimit + 1)
+              : await searchPosts(searchQuery.trim(), s, safeLimit + 1)
+            : await getLatestPosts(s, safeLimit + 1);
 
         if (myFetchId !== fetchIdRef.current) {
           return [];
@@ -197,7 +222,7 @@ export default function HomePage() {
         }
       }
     },
-    [isSearching, searchQuery, totalPosts]
+    [isDeepSearching, isSearching, searchQuery, totalPosts]
   );
 
   /* ---------------- effect: initial & pagination fetch ---------------- */
@@ -232,6 +257,7 @@ export default function HomePage() {
       replace: true,
       triggeredByRefresh: true,
     });
+    setIsRefreshing(false);
   }, [fetchPosts]);
 
   const loadMorePosts = useCallback(() => {
@@ -317,6 +343,8 @@ export default function HomePage() {
             onSearch={handleSearch}
             isSearching={isSearching}
             postsCount={totalPosts}
+            isDeepSearching={isDeepSearching}
+            setIsDeepSearching={setIsDeepSearching}
           />
         }
         ListEmptyComponent={renderEmpty}
@@ -383,6 +411,7 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: "row",
     alignItems: "center",
+    gap: Spacing.sm,
     marginBottom: Spacing.lg,
   },
   searchInputContainer: {
@@ -464,5 +493,56 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: Spacing.sm,
     fontWeight: "500",
+  },
+  deepSearchToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginRight: Spacing.md,
+    paddingVertical: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    backgroundColor: Colors.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+    shadowColor: Colors.shadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+    marginLeft: -Spacing.sm,
+    zIndex: 1,
+    height: 32,
+    justifyContent: "center",
+  },
+  checkbox: {
+    width: 16,
+    height: 16,
+    borderWidth: 1,
+    borderColor: Colors.borderLight,
+    borderRadius: 4,
+    marginRight: Spacing.xs,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  checkboxChecked: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  checkmark: {
+    color: Colors.surface,
+    fontSize: 12,
+    fontWeight: "700",
+    lineHeight: 12,
+    textAlign: "center",
+    marginTop: -2,
+  },
+  deepSearchLabel: {
+    fontSize: 12,
+    color: Colors.text,
+    fontWeight: "500",
+    marginTop: -1,
+    userSelect: "none",
+    letterSpacing: 0.2,
+    textTransform: "capitalize",
   },
 });
