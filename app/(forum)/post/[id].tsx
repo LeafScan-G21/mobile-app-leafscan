@@ -2,8 +2,11 @@ import DeletePostModal from "@/components/forum/modals/DeletePost";
 import EditPostModal from "@/components/forum/modals/EditPost";
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
-import { getUserById } from "@/data/mockData";
-import { deletePost, getPostById } from "@/services/forum/post";
+import {
+  deletePost,
+  getAuthorDetails,
+  getPostById,
+} from "@/services/forum/post";
 import {
   addPostVote,
   hasVotedOnPost,
@@ -11,6 +14,7 @@ import {
   togglePostVote,
 } from "@/services/forum/vote";
 import { Post } from "@/types/forum";
+import { getTimeAgo } from "@/utils/time";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
 import {
@@ -47,6 +51,25 @@ export default function PostDetailPage() {
 
   const [hasVotedPost, setHasVotedPost] = useState(false);
   const [postVoteType, setPostVoteType] = useState(0);
+
+  const [author, setAuthor] = useState<{
+    username: string;
+    avatar_url: string;
+  }>({
+    username: "",
+    avatar_url: "",
+  });
+
+  useEffect(() => {
+    const fetchAuthor = async () => {
+      if (post && post.author_id) {
+        const details = await getAuthorDetails(post.author_id);
+        setAuthor(details as { username: string; avatar_url: string });
+      }
+    };
+    fetchAuthor();
+  }, [post]);
+
   useEffect(() => {
     const fetchVoteStatus = async () => {
       if (post && post._id) {
@@ -65,6 +88,7 @@ export default function PostDetailPage() {
     fetchVoteStatus();
     ////console.log("has voted:", hasVotedPost, "type:", postVoteType);
   }, [post]);
+
   const handleVote = async (type: number) => {
     if (!hasVotedPost) {
       try {
@@ -203,6 +227,7 @@ export default function PostDetailPage() {
       Alert.alert("Error Deleting Post");
     }
   };
+
   if (!post && !loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -247,7 +272,6 @@ export default function PostDetailPage() {
     );
   }
 
-  const author = getUserById(post?.author_id || "unknown");
   const timeAgo = getTimeAgo(post?.created_at || new Date().toISOString());
 
   if (post) {
@@ -272,17 +296,15 @@ export default function PostDetailPage() {
 
           <View style={styles.content}>
             <View style={styles.authorSection}>
-              {author?.profile_picture && (
+              {author?.avatar_url && (
                 <Image
-                  source={{ uri: author.profile_picture }}
+                  source={{ uri: author.avatar_url }}
                   style={styles.avatar}
                 />
               )}
               <View style={styles.authorInfo}>
                 <Text style={styles.authorName}>
-                  {author
-                    ? `${author.first_name} ${author.last_name}`
-                    : "Unknown User"}
+                  {author ? `${author.username}` : "Unknown User"}
                 </Text>
                 <View style={styles.timeContainer}>
                   <Clock size={14} color={Colors.textLight} />
@@ -291,9 +313,9 @@ export default function PostDetailPage() {
               </View>
             </View>
 
-            <Text style={styles.title}>{post.title}</Text>
-            {currUserId === post.author_id ||
-              (true && (
+            <View style={styles.titleContainer}>
+              <Text style={styles.title}>{post.title}</Text>
+              {(currUserId === post.author_id || true) && (
                 <View style={styles.actionButtons}>
                   <TouchableOpacity
                     style={styles.actionButton}
@@ -303,7 +325,7 @@ export default function PostDetailPage() {
                     }}
                     activeOpacity={0.7}
                   >
-                    <Edit2 size={20} color={Colors.primary} />
+                    <Edit2 size={18} color={Colors.primary} />
                   </TouchableOpacity>
 
                   <TouchableOpacity
@@ -314,10 +336,11 @@ export default function PostDetailPage() {
                     }}
                     activeOpacity={0.7}
                   >
-                    <Trash size={20} color={Colors.error} />
+                    <Trash size={18} color={Colors.error} />
                   </TouchableOpacity>
                 </View>
-              ))}
+              )}
+            </View>
 
             <View style={styles.plantInfo}>
               <View style={styles.plantBadge}>
@@ -441,19 +464,6 @@ export default function PostDetailPage() {
   }
 }
 
-function getTimeAgo(dateString: string): string {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-  if (diffInSeconds < 60) return "just now";
-  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
-  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
-  if (diffInSeconds < 604800)
-    return `${Math.floor(diffInSeconds / 86400)}d ago`;
-  return `${Math.floor(diffInSeconds / 604800)}w ago`;
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -529,10 +539,17 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   title: {
+    flex: 1,
     fontSize: 24,
     fontWeight: "800",
     color: Colors.text,
     lineHeight: 32,
+    marginRight: Spacing.sm,
+  },
+  titleContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
     marginBottom: Spacing.md,
   },
   plantInfo: {
@@ -671,33 +688,29 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 24,
     fontWeight: "600",
-    color: Colors.text,
-    marginBottom: Spacing.md,
-  },
-  backLink: {
-    fontSize: 16,
-    color: Colors.primary,
-    fontWeight: "600",
   },
   actionButtons: {
-    position: "absolute",
-    top: 0,
-    right: 0,
     flexDirection: "row",
-    gap: 10,
+    alignItems: "center",
   },
   actionButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: Colors.surface,
     justifyContent: "center",
     alignItems: "center",
-    marginLeft: 10,
+    marginLeft: Spacing.xs,
     shadowColor: Colors.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+  },
+  backLink: {
+    marginTop: Spacing.md,
+    fontSize: 16,
+    color: Colors.primary,
+    fontWeight: "600",
   },
 });

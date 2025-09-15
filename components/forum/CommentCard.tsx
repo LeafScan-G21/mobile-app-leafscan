@@ -1,7 +1,7 @@
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
-import { getUserById } from "@/data/mockData";
 import { deleteComment } from "@/services/forum/comment";
+import { getAuthorDetails } from "@/services/forum/post";
 import {
   addCommentVote,
   hasVotedOnComment,
@@ -9,6 +9,7 @@ import {
   toggleCommentVote,
 } from "@/services/forum/vote";
 import { Comment } from "@/types/forum";
+import { getTimeAgo } from "@/utils/time";
 import { ArrowDown, ArrowUp, Clock, Edit3, Trash2 } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
@@ -22,26 +23,7 @@ import {
 import DeleteCommentModal from "./modals/DeleteComment";
 import EditCommentModal from "./modals/EditComment";
 
-function getTimeAgo(dateString: string): string {
-  const date = new Date(dateString);
-  const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const localDate = new Date(
-    date.toLocaleString("en-US", { timeZone: userTimeZone })
-  );
-  const now = new Date();
-  const diffInSeconds = Math.floor(
-    (now.getTime() - localDate.getTime()) / 1000
-  );
-
-  if (diffInSeconds < 60) return "just now";
-  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
-  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
-  if (diffInSeconds < 604800)
-    return `${Math.floor(diffInSeconds / 86400)}d ago`;
-  return `${Math.floor(diffInSeconds / 604800)}w ago`;
-}
-
-const currUserId = "testUser"; // Replace with actual current user ID logic
+const currUserId = "testUser";
 
 const CommentCard = ({
   item,
@@ -54,7 +36,22 @@ const CommentCard = ({
   onDelete: (id: string) => void;
   onVote: (commentId: string, oldVoteType: number, newVoteType: number) => void;
 }) => {
-  const author = getUserById(item.author_id);
+  const [author, setAuthor] = useState<{
+    username: string;
+    avatar_url: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const fetchAuthor = async () => {
+      try {
+        const userData = await getAuthorDetails(item.author_id);
+        setAuthor(userData as { username: string; avatar_url: string });
+      } catch (error) {
+        console.error("Error fetching author details:", error);
+      }
+    };
+    fetchAuthor();
+  }, [item]);
   const timeAgo = getTimeAgo(item.created_at);
   const [hasVotedComment, setHasVotedComment] = useState(false);
   const [commentVoteType, setCommentVoteType] = useState(0);
@@ -63,10 +60,7 @@ const CommentCard = ({
     const fetchVoteStatus = async () => {
       try {
         const res = await hasVotedOnComment(item._id);
-        if (res?.errors) {
-          console.error("Error fetching vote status:", res?.errors);
-          return;
-        }
+        if (res?.errors) return;
         setHasVotedComment(res.data.voted);
         setCommentVoteType(res.data.type);
       } catch (err) {
@@ -88,15 +82,13 @@ const CommentCard = ({
     try {
       const deleteResponse = await deleteComment(item._id);
       if (deleteResponse?.errors) {
-        console.error("Error deleting comment:", deleteResponse?.errors);
         Alert.alert("Failed to delete comment. Please try again.");
         return;
       }
       onDelete(item._id);
       setModalOpen(false);
     } catch (error) {
-      console.error("Error deleting comment:", error);
-      Alert.alert("Feiled to delete comment. Please try again.");
+      Alert.alert("Failed to delete comment. Please try again.");
     }
   };
 
@@ -106,46 +98,35 @@ const CommentCard = ({
     vote_type?: number
   ) => {
     if (!hasVotedComment) {
-      //console.log("Adding comment vote:", comment_id, vote_type);
       addCommentVote(comment_id, vote_type!)
         .then((response) => {
-          if (response?.errors) {
-            console.error("Error voting on comment:", response?.errors);
-          } else {
+          if (!response?.errors) {
             onVote(comment_id, vote_type === 1 ? 0 : 1, vote_type!);
           }
         })
-        .catch((error) => {
-          console.error("Error handling comment vote:", error);
-        });
+        .catch(console.error);
     } else {
-      //console.log("Removing comment vote:", comment_id, vote_type);
       removeCommentVote(comment_id)
         .then((response) => {
-          if (response?.errors) {
-            console.error("Error removing comment vote:", response?.errors);
-          } else {
+          if (!response?.errors) {
             onVote(comment_id, commentVoteType, commentVoteType);
           }
         })
-        .catch((error) => {
-          console.error("Error handling remove comment vote:", error);
-        });
+        .catch(console.error);
     }
   };
+
   const handleToggleCommentVote = async (
     comment_id: string,
     oldVoteType: number
   ) => {
     try {
       const toggleVoteData = await toggleCommentVote(comment_id);
-      if (toggleVoteData?.errors) {
-        console.error("Error toggling comment vote:", toggleVoteData?.errors);
-      } else {
+      if (!toggleVoteData?.errors) {
         onVote(comment_id, oldVoteType, oldVoteType === 1 ? 0 : 1);
       }
     } catch (error) {
-      console.error("Error toggling comment vote:", error);
+      console.error(error);
     }
   };
 
@@ -174,82 +155,79 @@ const CommentCard = ({
 
   return (
     <View style={styles.commentCard}>
+      {/* Header */}
       <View style={styles.commentHeader}>
-        <View style={styles.commentAuthor}>
-          {author?.profile_picture && (
-            <Image
-              source={{ uri: author.profile_picture }}
-              style={styles.commentAvatar}
-            />
-          )}
-          <View style={styles.commentAuthorInfo}>
-            <Text style={styles.commentAuthorName}>
-              {author
-                ? `${author.first_name} ${author.last_name}`
-                : "Unknown User"}
-            </Text>
-            <View style={styles.commentTimeContainer}>
-              <Clock size={12} color={Colors.textLight} />
-              <Text style={styles.commentTime}>{timeAgo}</Text>
-            </View>
+        <Image
+          source={{ uri: author?.avatar_url }}
+          style={styles.commentAvatar}
+        />
+        <View style={styles.commentAuthorInfo}>
+          <Text style={styles.commentAuthorName}>
+            {author ? `${author.username}` : "Unknown User"}
+          </Text>
+          <View style={styles.commentTimeContainer}>
+            <Clock size={12} color={Colors.textLight} />
+            <Text style={styles.commentTime}>{timeAgo}</Text>
           </View>
         </View>
       </View>
 
+      {/* Content */}
       <Text style={styles.commentContent}>{item.content}</Text>
 
+      {/* Actions */}
       <View style={styles.commentActions}>
-        <TouchableOpacity
-          style={styles.commentVoteButton}
-          activeOpacity={0.7}
-          onPress={() => {
-            if (hasVotedComment && commentVoteType === 0) {
-              handleToggleCommentVote(item._id, commentVoteType);
-              setHasVotedComment(true);
-              setCommentVoteType(1);
-            } else {
-              handleCommentVote(item._id, hasVotedComment, 1);
-              setCommentVoteType(hasVotedComment ? 0 : 1);
-              setHasVotedComment(!hasVotedComment);
-            }
-          }}
-        >
-          <ArrowUp size={16} color={Colors.textSecondary} />
-          <Text style={styles.commentVoteText}>{item.upvote_count}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.commentVoteButton}
-          activeOpacity={0.7}
-          onPress={() => {
-            if (hasVotedComment && commentVoteType === 1) {
-              handleToggleCommentVote(item._id, commentVoteType);
-              setCommentVoteType(0);
-              setHasVotedComment(true);
-            } else {
-              handleCommentVote(item._id, hasVotedComment, 0);
-              setCommentVoteType(hasVotedComment ? 1 : 0);
-              setHasVotedComment(!hasVotedComment);
-            }
-          }}
-        >
-          <ArrowDown size={16} color={Colors.textSecondary} />
-          <Text style={styles.commentVoteText}>{item.downvote_count}</Text>
-        </TouchableOpacity>
+        <View style={styles.voteContainer}>
+          <TouchableOpacity
+            style={styles.voteButton}
+            onPress={() => {
+              if (hasVotedComment && commentVoteType === 0) {
+                handleToggleCommentVote(item._id, commentVoteType);
+                setHasVotedComment(true);
+                setCommentVoteType(1);
+              } else {
+                handleCommentVote(item._id, hasVotedComment, 1);
+                setCommentVoteType(hasVotedComment ? 0 : 1);
+                setHasVotedComment(!hasVotedComment);
+              }
+            }}
+          >
+            <ArrowUp size={18} color={Colors.textSecondary} />
+            <Text style={styles.voteText}>{item.upvote_count}</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.voteButton}
+            onPress={() => {
+              if (hasVotedComment && commentVoteType === 1) {
+                handleToggleCommentVote(item._id, commentVoteType);
+                setCommentVoteType(0);
+                setHasVotedComment(true);
+              } else {
+                handleCommentVote(item._id, hasVotedComment, 0);
+                setCommentVoteType(hasVotedComment ? 1 : 0);
+                setHasVotedComment(!hasVotedComment);
+              }
+            }}
+          >
+            <ArrowDown size={18} color={Colors.textSecondary} />
+            <Text style={styles.voteText}>{item.downvote_count}</Text>
+          </TouchableOpacity>
+        </View>
+
         {currUserId === item.author_id && (
-          <View>
+          <View style={styles.actionContainer}>
             <TouchableOpacity
-              style={styles.commentActionButton}
-              activeOpacity={0.7}
+              style={styles.actionButton}
               onPress={() => handleModalOpen("edit")}
             >
-              <Edit3 size={16} color={Colors.primary} />
+              <Edit3 size={18} color={Colors.primary} />
             </TouchableOpacity>
             <TouchableOpacity
-              style={styles.commentActionButton}
-              activeOpacity={0.7}
+              style={styles.actionButton}
               onPress={() => handleModalOpen("delete")}
             >
-              <Trash2 size={16} color={Colors.error || Colors.textSecondary} />
+              <Trash2 size={18} color={Colors.error || Colors.textSecondary} />
             </TouchableOpacity>
           </View>
         )}
@@ -259,14 +237,6 @@ const CommentCard = ({
 };
 
 const styles = StyleSheet.create({
-  commentsCount: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: Colors.textSecondary,
-  },
-  commentsList: {
-    paddingBottom: Spacing.md,
-  },
   commentCard: {
     backgroundColor: Colors.surface,
     marginHorizontal: Spacing.md,
@@ -280,30 +250,26 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   commentHeader: {
-    marginBottom: Spacing.sm,
-  },
-  commentAuthor: {
     flexDirection: "row",
     alignItems: "center",
+    marginBottom: Spacing.sm,
   },
   commentAvatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     marginRight: Spacing.sm,
   },
-  commentAuthorInfo: {
-    flex: 1,
-  },
+  commentAuthorInfo: { flex: 1 },
   commentAuthorName: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: "600",
     color: Colors.text,
-    marginBottom: 2,
   },
   commentTimeContainer: {
     flexDirection: "row",
     alignItems: "center",
+    marginTop: 2,
   },
   commentTime: {
     fontSize: 12,
@@ -318,26 +284,33 @@ const styles = StyleSheet.create({
   },
   commentActions: {
     flexDirection: "row",
+    justifyContent: "space-between",
     alignItems: "center",
   },
-  commentVoteButton: {
+  voteContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginRight: Spacing.md,
+    gap: Spacing.md,
   },
-  commentVoteText: {
-    fontSize: 12,
+  voteButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  voteText: {
+    fontSize: 13,
     color: Colors.textSecondary,
-    marginLeft: 4,
     fontWeight: "500",
   },
-  commentActionButton: {
-    marginLeft: Spacing.md,
+  actionContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
   },
-  commentActionText: {
-    fontSize: 14,
-    color: Colors.primary,
-    fontWeight: "600",
+  actionButton: {
+    padding: 4,
+    borderRadius: 8,
   },
 });
+
 export default CommentCard;
