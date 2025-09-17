@@ -5,4 +5,5 @@ declare module "@env" {
   export const WEATHER_SERVICE_URL: string;
   export const PREPROCESSING_SERVICE_URL: string;
   export const PREDICTION_SERVICE_URL: string;
+  export const IMAGE_UPLOAD_SERVICE_URL: string;
 }

@@ -2,7 +2,7 @@ import axios from "axios";
 //import qs from "qs";
 import { PostCreateSchema, PostUpdateSchema } from "@/types/forum";
 // eslint-disable-next-line import/no-unresolved
-import { FORUM_SERVICE_URL } from "@env";
+import { AUTH_SERVICE_URL, FORUM_SERVICE_URL } from "@env";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
@@ -10,10 +10,12 @@ import mime from "mime";
 import { Alert } from "react-native";
 
 const FORUM_URL = FORUM_SERVICE_URL;
+const AUTH_URL = AUTH_SERVICE_URL;
 console.log("Forum Service URL:", FORUM_URL);
+console.log("Auth Service URL:", AUTH_URL);
 
 export const getLatestPosts = async (start: number, limit: number) => {
-  //console.log("Fetching latest posts from:", FORUM_URL);
+  ////console.log("Fetching latest posts from:", FORUM_URL);
   try {
     const response = await axios.get(`${FORUM_URL}/post/latest`, {
       params: { start, limit },
@@ -22,7 +24,7 @@ export const getLatestPosts = async (start: number, limit: number) => {
         "Content-Type": "application/json",
       },
     });
-    console.log(response);
+    //console.log(response);
     return response.data;
   } catch (error) {
     console.error("Error fetching latest posts:", error);
@@ -125,10 +127,10 @@ const checkFile = async (uri: string) => {
   try {
     const fileInfo = await FileSystem.getInfoAsync(uri);
     if (!fileInfo.exists) {
-      console.log("File does not exist at path:", uri);
+      //console.log("File does not exist at path:", uri);
       return false;
     }
-    console.log("File exists at path:", uri);
+    //console.log("File exists at path:", uri);
     return true;
   } catch (error) {
     console.error("Error checking file:", error);
@@ -145,7 +147,7 @@ export const uploadPostImages = async (
 
   for (let i = 0; i < images.length; i++) {
     const img = images[i];
-    console.log("Uploading image:", img.uri);
+    ////console.log("Uploading image:", img.uri);
 
     const uri = img.uri.startsWith("file://") ? img.uri : `file://${img.uri}`;
 
@@ -174,7 +176,7 @@ export const uploadPostImages = async (
       },
     });
 
-    console.log("Upload success:", response.data);
+    //console.log("Upload success:", response.data);
     return response.data.data;
   } catch (error: any) {
     console.error(
@@ -278,6 +280,40 @@ export const getDeepSearchPostCount = async (query: string) => {
   } catch (error) {
     console.error("Error fetching deep search post count:", error);
     Alert.alert("Failed to fetch deep search post count");
+    //throw error;
+  }
+};
+
+export const getAuthorDetails = async (author_id: string) => {
+  let details = {
+    username: "Unknown User",
+    avatar_url:
+      "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y",
+  };
+  try {
+    const response = await axios.post(
+      `${AUTH_URL}/get-user`,
+      { user_id: author_id }, //"ae07946a-1229-4694-959b-f040c26840a3"
+      {
+        withCredentials: true,
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+    if (response.data?.user?.user_metadata) {
+      const userData = response.data?.user?.user_metadata;
+      const username = userData.full_name || userData.username || "Unknown";
+      const avatar_url = userData.avatar_url;
+
+      return {
+        username,
+        avatar_url,
+      };
+    }
+  } catch (error) {
+    console.error("Error fetching author details:", error);
+    return details;
     //throw error;
   }
 };

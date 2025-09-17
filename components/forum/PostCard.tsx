@@ -1,10 +1,11 @@
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
-import { getUserById } from "@/data/mockData";
+import { getAuthorDetails } from "@/services/forum/post";
 import { Post } from "@/types/forum";
+import { getTimeAgo } from "@/utils/time";
 import { router } from "expo-router";
 import { ArrowDown, ArrowUp, Clock, MessageCircle } from "lucide-react-native";
-import React from "react";
+import React, { useEffect } from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 interface PostCardProps {
@@ -12,7 +13,18 @@ interface PostCardProps {
 }
 
 export default function PostCard({ post }: PostCardProps) {
-  const author = getUserById(post.author_id);
+  const [author, setAuthor] = React.useState<{
+    username: string;
+    avatar_url: string;
+  } | null>(null);
+
+  useEffect(() => {
+    const fetchAuthorDetails = async () => {
+      const details = await getAuthorDetails(post.author_id);
+      setAuthor(details as { username: string; avatar_url: string });
+    };
+    fetchAuthorDetails();
+  }, [post.author_id]);
   const timeAgo = getTimeAgo(post.created_at);
 
   const handlePress = () => {
@@ -30,17 +42,12 @@ export default function PostCard({ post }: PostCardProps) {
     >
       <View style={styles.header}>
         <View style={styles.authorInfo}>
-          {author?.profile_picture && (
-            <Image
-              source={{ uri: author.profile_picture }}
-              style={styles.avatar}
-            />
+          {author?.avatar_url && (
+            <Image source={{ uri: author.avatar_url }} style={styles.avatar} />
           )}
           <View style={styles.authorDetails}>
             <Text style={styles.authorName}>
-              {author
-                ? `${author.first_name} ${author.last_name}`
-                : "Unknown User"}
+              {author ? `${author.username}` : "Unknown User"}
             </Text>
             <View style={styles.timeContainer}>
               <Clock size={12} color={Colors.textLight} />
@@ -107,19 +114,6 @@ export default function PostCard({ post }: PostCardProps) {
   );
 }
 
-function getTimeAgo(dateString: string): string {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-
-  if (diffInSeconds < 60) return "just now";
-  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
-  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
-  if (diffInSeconds < 604800)
-    return `${Math.floor(diffInSeconds / 86400)}d ago`;
-  return `${Math.floor(diffInSeconds / 604800)}w ago`;
-}
-
 const styles = StyleSheet.create({
   container: {
     backgroundColor: Colors.surface,
@@ -132,6 +126,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+    marginBottom: 30,
   },
   header: {
     marginBottom: Spacing.sm,
