@@ -1,31 +1,32 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+import CommentCard from "@/components/forum/CommentCard";
+import DeleteCommentModal from "@/components/forum/modals/DeleteComment";
+import EditCommentModal from "@/components/forum/modals/EditComment";
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
-import { getUserById } from "@/data/mockData";
-import { getCommentsByPostId } from "@/services/forum/comment";
-import { getPostById } from "@/services/forum/post";
-import { Comment, Post } from "@/types/forum";
-import { router, useLocalSearchParams } from "expo-router";
 import {
-    ArrowDown,
-    ArrowLeft,
-    ArrowUp,
-    Clock,
-    Send,
-} from "lucide-react-native";
+  addComment,
+  deleteComment,
+  getCommentsByPostId,
+} from "@/services/forum/comment";
+import { getPostById } from "@/services/forum/post";
+import { Comment, CommentCreateSchema, Post } from "@/types/forum";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { router, useLocalSearchParams } from "expo-router";
+import { ArrowLeft, Send } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    FlatList,
-    Image,
-    KeyboardAvoidingView,
-    Platform,
-    SafeAreaView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  SafeAreaView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function CommentsPage() {
@@ -35,14 +36,31 @@ export default function CommentsPage() {
   const [newComment, setNewComment] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [action, setAction] = useState<"edit" | "delete" | null>(null);
+
+  const [selectedComment, setSelectedComment] = useState<Comment | null>(null);
+
+  const [currUserId, setCurrUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchUserId = async () => {
+      const userId = await AsyncStorage.getItem("user_id");
+      if (!userId || userId === "undefined") {
+        return;
+      }
+      setCurrUserId(userId);
+    };
+    fetchUserId();
+  }, []);
 
   useEffect(() => {
     const fetchPost = async (postId: string) => {
       try {
         setLoading(true);
         const PostResponse = await getPostById(postId);
-        if (PostResponse.errors) {
-          console.error("Failed to fetch post:", PostResponse.errors);
+        if (PostResponse?.errors) {
+          console.error("Failed to fetch post:", PostResponse?.errors);
         }
         if (PostResponse.data) {
           setPost(PostResponse.data);
@@ -59,8 +77,8 @@ export default function CommentsPage() {
       try {
         setLoading(true);
         const commentsResponse = await getCommentsByPostId(postId);
-        if (commentsResponse.errors) {
-          console.error("Failed to fetch comments:", commentsResponse.errors);
+        if (commentsResponse?.errors) {
+          console.error("Failed to fetch comments:", commentsResponse?.errors);
         }
         if (commentsResponse.data) {
           setComments(commentsResponse.data);
@@ -81,80 +99,33 @@ export default function CommentsPage() {
     }
 
     setIsSubmitting(true);
+    const newCommentData: CommentCreateSchema = {
+      content: newComment.trim(),
+      author_id: "testUser", // Replace with actual user ID from auth context
+      post_id: id as string,
+    };
 
-    // Simulate API call
-    setTimeout(() => {
-      const comment: Comment = {
-        _id: `new-${Date.now()}`,
-        post_id: post!._id,
-        author_id: "1", // Current user
-        content: newComment.trim(),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        upvote_count: 0,
-        downvote_count: 0,
-      };
+    const commentResponse = await addComment(newCommentData);
 
-      setComments((prev) => [...prev, comment]);
+    if (commentResponse?.errors) {
+      console.error("Failed to add comment:", commentResponse?.errors);
+      Alert.alert("Error", "Failed to post your comment. Please try again.");
+    }
+    if (commentResponse?.data) {
+      setComments((prevComments) => [commentResponse.data, ...prevComments]);
       setNewComment("");
       setIsSubmitting(false);
-
-      // Update post comment count
-      if (post) {
-        setPost((prev) =>
-          prev ? { ...prev, comment_count: prev.comment_count + 1 } : null
-        );
-      }
-    }, 1000);
+    }
   };
 
   const renderComment = ({ item }: { item: Comment }) => {
-    const author = getUserById(item.author_id);
-    const timeAgo = getTimeAgo(item.created_at);
-
     return (
-      <View style={styles.commentCard}>
-        <View style={styles.commentHeader}>
-          <View style={styles.commentAuthor}>
-            {author?.profile_picture && (
-              <Image
-                source={{ uri: author.profile_picture }}
-                style={styles.commentAvatar}
-              />
-            )}
-            <View style={styles.commentAuthorInfo}>
-              <Text style={styles.commentAuthorName}>
-                {author
-                  ? `${author.first_name} ${author.last_name}`
-                  : "Unknown User"}
-              </Text>
-              <View style={styles.commentTimeContainer}>
-                <Clock size={12} color={Colors.textLight} />
-                <Text style={styles.commentTime}>{timeAgo}</Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        <Text style={styles.commentContent}>{item.content}</Text>
-
-        <View style={styles.commentActions}>
-          <TouchableOpacity
-            style={styles.commentVoteButton}
-            activeOpacity={0.7}
-          >
-            <ArrowUp size={16} color={Colors.textSecondary} />
-            <Text style={styles.commentVoteText}>{item.upvote_count}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.commentVoteButton}
-            activeOpacity={0.7}
-          >
-            <ArrowDown size={16} color={Colors.textSecondary} />
-            <Text style={styles.commentVoteText}>{item.downvote_count}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
+      <CommentCard
+        item={item}
+        onEdit={handleEdit}
+        onDelete={handleDelete}
+        onVote={handleVote}
+      />
     );
   };
 
@@ -172,6 +143,59 @@ export default function CommentsPage() {
       <Text style={styles.emptyText}>Be the first to share your thoughts!</Text>
     </View>
   );
+
+  const handleEdit = (editedId: string, newContent: string) => {
+    setComments((prevComments) =>
+      prevComments.map((comment) =>
+        comment._id === editedId
+          ? {
+              ...comment,
+              content: newContent,
+            }
+          : comment
+      )
+    );
+  };
+
+  const handleDelete = (deletedId: string) => {
+    setComments(comments.filter((comment) => comment._id !== deletedId));
+  };
+
+  const handleVote = (
+    commentId: string,
+    oldVoteType: number,
+    newVoteType: number
+  ) => {
+    setComments((prevComments) =>
+      prevComments.map((comment) =>
+        comment._id === commentId
+          ? {
+              ...comment,
+              upvote_count:
+                newVoteType === 1
+                  ? Math.max(
+                      comment.upvote_count + (oldVoteType === 1 ? -1 : 1),
+                      0
+                    )
+                  : Math.max(
+                      comment.upvote_count - (oldVoteType === 1 ? 1 : 0),
+                      0
+                    ),
+              downvote_count:
+                newVoteType === 0
+                  ? Math.max(
+                      comment.downvote_count + (oldVoteType === 0 ? -1 : 1),
+                      0
+                    )
+                  : Math.max(
+                      comment.downvote_count - (oldVoteType === 0 ? 1 : 0),
+                      0
+                    ),
+            }
+          : comment
+      )
+    );
+  };
 
   if (!post && !loading) {
     return (
@@ -194,6 +218,52 @@ export default function CommentsPage() {
         </View>
       </SafeAreaView>
     );
+  }
+  const handleDeleteComment = async () => {
+    if (!selectedComment) return;
+    const deleteResponse = await deleteComment(selectedComment._id);
+    if (deleteResponse?.errors) {
+      console.error("Failed to delete comment:", deleteResponse?.errors);
+      Alert.alert("Error", "Failed to delete the comment. Please try again.");
+      return;
+    }
+    setComments((prevComments) =>
+      prevComments.filter((c) => c._id !== selectedComment._id)
+    );
+    setModalOpen(false);
+    setSelectedComment(null);
+  };
+  const onSuccess = (newContent: string) => {
+    if (!selectedComment) return;
+    setComments((prevComments) =>
+      prevComments.map((c) =>
+        c._id === selectedComment._id ? { ...c, content: newContent } : c
+      )
+    );
+    setSelectedComment(null);
+  };
+  if (modalOpen) {
+    if (action === "delete") {
+      return (
+        <DeleteCommentModal
+          onClose={() => setModalOpen(false)}
+          visible={modalOpen}
+          onConfirm={handleDeleteComment}
+          commentId={selectedComment?._id || ""}
+        />
+      );
+    }
+    if (action === "edit") {
+      return (
+        <EditCommentModal
+          onClose={() => setModalOpen(false)}
+          visible={modalOpen}
+          content={selectedComment?.content || ""}
+          commentId={selectedComment?._id || ""}
+          onSuccess={onSuccess}
+        />
+      );
+    }
   }
 
   return (
@@ -255,8 +325,14 @@ export default function CommentsPage() {
 
 function getTimeAgo(dateString: string): string {
   const date = new Date(dateString);
+  const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const localDate = new Date(
+    date.toLocaleString("en-US", { timeZone: userTimeZone })
+  );
   const now = new Date();
-  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+  const diffInSeconds = Math.floor(
+    (now.getTime() - localDate.getTime()) / 1000
+  );
 
   if (diffInSeconds < 60) return "just now";
   if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
@@ -454,6 +530,14 @@ const styles = StyleSheet.create({
   },
   backLink: {
     fontSize: 16,
+    color: Colors.primary,
+    fontWeight: "600",
+  },
+  commentActionButton: {
+    marginLeft: Spacing.md,
+  },
+  commentActionText: {
+    fontSize: 14,
     color: Colors.primary,
     fontWeight: "600",
   },

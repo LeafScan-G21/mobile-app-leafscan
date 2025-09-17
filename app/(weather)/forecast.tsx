@@ -79,24 +79,24 @@ export default function WeatherScreen() {
       } else {
         foreCastResponse = await getWeatherForecast(null, null, address);
       }
-      await AsyncStorage.setItem("latitude", foreCastResponse.data.latitude);
-      await AsyncStorage.setItem("longitude", foreCastResponse.data.longitude);
-      await AsyncStorage.setItem("address", foreCastResponse.data.location);
-      setAddress(foreCastResponse.data.location);
+      await AsyncStorage.setItem("latitude", foreCastResponse?.data.latitude);
+      await AsyncStorage.setItem("longitude", foreCastResponse?.data.longitude);
+      await AsyncStorage.setItem("address", foreCastResponse?.data.location);
+      setAddress(foreCastResponse?.data.location);
 
-      if (foreCastResponse.errors) {
-        throw new Error(foreCastResponse.errors);
+      if (foreCastResponse?.errors) {
+        throw new Error(foreCastResponse?.errors);
       }
-      const forecastData: ForecastEntry[] = foreCastResponse.data.forecast;
+      const forecastData: ForecastEntry[] = foreCastResponse?.data.forecast;
       setForecastData(forecastData);
 
-      latitude = foreCastResponse.data.latitude || latitude;
-      longitude = foreCastResponse.data.longitude || longitude;
+      latitude = foreCastResponse?.data.latitude || latitude;
+      longitude = foreCastResponse?.data.longitude || longitude;
       const currentResponse = await getCurrentWeather(latitude, longitude);
-      if (currentResponse.errors) {
-        throw new Error(currentResponse.errors);
+      if (currentResponse?.errors) {
+        throw new Error(currentResponse?.errors);
       }
-      const currentData: CurrentWeatherData = currentResponse.data;
+      const currentData: CurrentWeatherData = currentResponse?.data;
       setCurrentData(currentData);
 
       setLocationFailed(false);
@@ -227,144 +227,140 @@ export default function WeatherScreen() {
   }
 
   return locationFailed ? (
-      <View style={styles.errorContainer}>
-        <Leaf size={48} color="#0C4513" />
-        <Text style={styles.errorTitle}>Location Access Failed</Text>
-        <Text style={styles.errorMessage}>
-          We couldn&apos;t get your location to show personalized weather data.
-        </Text>
-        <View style={styles.buttonContainer}>
-          <TouchableOpacity
-            style={styles.retryButton}
-            onPress={() => loadWeatherData(false)}
-          >
-            <Text style={styles.retryButtonText}>Retry</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.manualButton}
-            onPress={() => setIsManual(true)}
-          >
-            <Text style={styles.manualButtonText}>Enter Location Manually</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    ) : (
-      <View style={styles.container}>
-        <StatusBar style="dark" />
-        <ScrollView
-          style={styles.scrollView}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={["#22C55E"]}
-            />
-          }
+    <View style={styles.errorContainer}>
+      <Leaf size={48} color="#0C4513" />
+      <Text style={styles.errorTitle}>Location Access Failed</Text>
+      <Text style={styles.errorMessage}>
+        We couldn&apos;t get your location to show personalized weather data.
+      </Text>
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity
+          style={styles.retryButton}
+          onPress={() => loadWeatherData(false)}
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <MapPin size={20} color="#043D09" />
-            <Text style={styles.location}>{address}</Text>
-          </View>
+          <Text style={styles.retryButtonText}>Retry</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.manualButton}
+          onPress={() => setIsManual(true)}
+        >
+          <Text style={styles.manualButtonText}>Enter Location Manually</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  ) : (
+    <View style={styles.container}>
+      <StatusBar style="dark" />
+      <ScrollView
+        style={styles.scrollView}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={["#22C55E"]}
+          />
+        }
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <MapPin size={20} color="#043D09" />
+          <Text style={styles.location}>{address}</Text>
+        </View>
 
-          {/* Current Weather */}
-          <View style={styles.currentWeather}>
-            <View style={styles.mainWeatherInfo}>
-              <Text style={styles.temperature}>
-                {currentData?.current_temperature?.toFixed(1)}°C
-              </Text>
-            </View>
-            <Text style={styles.feelsLike}>
-              Feels like {currentData?.current_apparent_temperature.toFixed(1)}
-              °C
+        {/* Current Weather */}
+        <View style={styles.currentWeather}>
+          <View style={styles.mainWeatherInfo}>
+            <Text style={styles.temperature}>
+              {currentData?.current_temperature?.toFixed(1)}°C
             </Text>
           </View>
+          <Text style={styles.feelsLike}>
+            Feels like {currentData?.current_apparent_temperature.toFixed(1)}
+            °C
+          </Text>
+        </View>
 
-          {/* Weather Details */}
-          <View style={styles.detailsContainer}>
-            <View style={styles.detailRow}>
-              <WeatherDetail
-                icon={<Thermometer size={20} color="#22C55E" />}
-                label="Feels like"
-                value={`${currentData?.current_apparent_temperature.toFixed(
-                  1
-                )}°C`}
-              />
-              <WeatherDetail
-                icon={<Droplets size={20} color="#22C55E" />}
-                label="Humidity"
-                value={`${currentData?.current_relative_humidity}%`}
-              />
-            </View>
-            <View style={styles.detailRow}>
-              <WeatherDetail
-                icon={<Wind size={20} color="#22C55E" />}
-                label="Wind Speed"
-                value={`${currentData?.current_wind_speed.toFixed(2)} km/h`}
-              />
-              <WeatherDetail
-                icon={<Cloud size={20} color="#22C55E" />}
-                label="Cloud Cover"
-                value={`${currentData?.current_cloud_cover} %`}
-              />
-            </View>
-            <View style={styles.detailRow}>
-              <WeatherDetail
-                icon={<Gauge size={20} color="#22C55E" />}
-                label="Pressure"
-                value={`${currentData?.current_surface_pressure.toFixed(
-                  2
-                )} hPa`}
-              />
-              <WeatherDetail
-                icon={<Droplets size={20} color="#22C55E" />}
-                label="Rain"
-                value={`${currentData?.current_rain}`}
-              />
-            </View>
+        {/* Weather Details */}
+        <View style={styles.detailsContainer}>
+          <View style={styles.detailRow}>
+            <WeatherDetail
+              icon={<Thermometer size={20} color="#22C55E" />}
+              label="Feels like"
+              value={`${currentData?.current_apparent_temperature.toFixed(
+                1
+              )}°C`}
+            />
+            <WeatherDetail
+              icon={<Droplets size={20} color="#22C55E" />}
+              label="Humidity"
+              value={`${currentData?.current_relative_humidity}%`}
+            />
           </View>
-
-          {/* 7-Day Forecast */}
-          <View style={styles.forecastContainer}>
-            <Text style={styles.forecastTitle}>7-Day Forecast</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.forecastScroll}
-            >
-              {forecastData?.map((entry, index) => (
-                <ForecastCard key={index} entry={entry} />
-              ))}
-            </ScrollView>
+          <View style={styles.detailRow}>
+            <WeatherDetail
+              icon={<Wind size={20} color="#22C55E" />}
+              label="Wind Speed"
+              value={`${currentData?.current_wind_speed.toFixed(2)} km/h`}
+            />
+            <WeatherDetail
+              icon={<Cloud size={20} color="#22C55E" />}
+              label="Cloud Cover"
+              value={`${currentData?.current_cloud_cover} %`}
+            />
           </View>
+          <View style={styles.detailRow}>
+            <WeatherDetail
+              icon={<Gauge size={20} color="#22C55E" />}
+              label="Pressure"
+              value={`${currentData?.current_surface_pressure.toFixed(2)} hPa`}
+            />
+            <WeatherDetail
+              icon={<Droplets size={20} color="#22C55E" />}
+              label="Rain"
+              value={`${currentData?.current_rain}`}
+            />
+          </View>
+        </View>
 
-          {/*Reset button */}
-          <TouchableOpacity style={styles.resetButton} onPress={resetLocation}>
-            <View>
-              <Text style={styles.plantTipTitle}>Reset Location</Text>
-              <Text style={styles.plantTipDescription}>
-                Tap to clear your manual location and use GPS again.
-              </Text>
-            </View>
-          </TouchableOpacity>
-          {/*Manual input prompt button */}
-          <TouchableOpacity
-            style={styles.plantTip}
-            onPress={() => setIsManual(true)}
+        {/* 7-Day Forecast */}
+        <View style={styles.forecastContainer}>
+          <Text style={styles.forecastTitle}>7-Day Forecast</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.forecastScroll}
           >
-            <View style={styles.plantTipText}>
-              <Text style={styles.plantTipTitle}>Enter Location Manually</Text>
-              <Text style={styles.plantTipDescription}>
-                Not getting accurate results? Tap to input your location
-                manually.
-              </Text>
-            </View>
-          </TouchableOpacity>
-        </ScrollView>
-      </View>
-    );
-  };
+            {forecastData?.map((entry, index) => (
+              <ForecastCard key={index} entry={entry} />
+            ))}
+          </ScrollView>
+        </View>
 
+        {/*Reset button */}
+        <TouchableOpacity style={styles.resetButton} onPress={resetLocation}>
+          <View>
+            <Text style={styles.plantTipTitle}>Reset Location</Text>
+            <Text style={styles.plantTipDescription}>
+              Tap to clear your manual location and use GPS again.
+            </Text>
+          </View>
+        </TouchableOpacity>
+        {/*Manual input prompt button */}
+        <TouchableOpacity
+          style={styles.plantTip}
+          onPress={() => setIsManual(true)}
+        >
+          <View style={styles.plantTipText}>
+            <Text style={styles.plantTipTitle}>Enter Location Manually</Text>
+            <Text style={styles.plantTipDescription}>
+              Not getting accurate results? Tap to input your location manually.
+            </Text>
+          </View>
+        </TouchableOpacity>
+      </ScrollView>
+    </View>
+  );
+}
 
 interface WeatherDetailProps {
   icon: React.ReactNode;

@@ -1,42 +1,176 @@
+import DeletePostModal from "@/components/forum/modals/DeletePost";
+import EditPostModal from "@/components/forum/modals/EditPost";
 import { Colors } from "@/constants/Colors";
 import { Spacing } from "@/constants/Spacing";
 import { getUserById } from "@/data/mockData";
-import { getPostById } from "@/services/forum/post";
+import { deletePost, getPostById } from "@/services/forum/post";
+import {
+  addPostVote,
+  hasVotedOnPost,
+  removePostVote,
+  togglePostVote,
+} from "@/services/forum/vote";
 import { Post } from "@/types/forum";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
 import {
-    ArrowDown,
-    ArrowLeft,
-    ArrowUp,
-    Clock,
-    MessageCircle,
-    Share2,
+  ArrowDown,
+  ArrowLeft,
+  ArrowUp,
+  Clock,
+  Edit2,
+  MessageCircle,
+  Share2,
+  Trash,
 } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Image,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Image,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 
 export default function PostDetailPage() {
   const { id } = useLocalSearchParams();
   const [post, setPost] = useState<Post | null>(null);
-  const [userVote, setUserVote] = useState<"up" | "down" | null>(null);
+  //const [userVote, setUserVote] = useState<"up" | "down" | null>(null);
   const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [mode, setMode] = useState<"edit" | "delete" | null>(null);
+  const [currUserId, setCurrUserId] = useState<string | null>(null);
+
+  const [hasVotedPost, setHasVotedPost] = useState(false);
+  const [postVoteType, setPostVoteType] = useState(0);
+  useEffect(() => {
+    const fetchVoteStatus = async () => {
+      if (post && post._id) {
+        try {
+          const response = await hasVotedOnPost(post._id);
+          if (response.data) {
+            ////console.log("Vote status fetched:", response.data);
+            setHasVotedPost(response.data.voted);
+            setPostVoteType(response.data.type);
+          }
+        } catch (error) {
+          console.error("Failed to fetch vote status:", error);
+        }
+      }
+    };
+    fetchVoteStatus();
+    ////console.log("has voted:", hasVotedPost, "type:", postVoteType);
+  }, [post]);
+  const handleVote = async (type: number) => {
+    if (!hasVotedPost) {
+      try {
+        const postVoteData = await addPostVote(post?._id!, type);
+        if (postVoteData?.errors) {
+          console.error("Error voting on post:", postVoteData?.errors);
+        } else {
+          setPost(
+            (prevPost) =>
+              ({
+                ...prevPost,
+                upvote_count:
+                  type === 1
+                    ? prevPost!.upvote_count + 1
+                    : prevPost!.upvote_count,
+                downvote_count:
+                  type === 0
+                    ? prevPost!.downvote_count + 1
+                    : prevPost!.downvote_count,
+              } as Post)
+          );
+        }
+      } catch (error) {
+        console.error("Error handling vote:", error);
+      }
+    } else {
+      try {
+        const removeVoteData = await removePostVote(post?._id!);
+        if (removeVoteData?.errors) {
+          console.error(
+            "Error removing vote from post:",
+            removeVoteData?.errors
+          );
+        } else {
+          setPost(
+            (prevPost) =>
+              ({
+                ...prevPost,
+                upvote_count:
+                  type === 1
+                    ? prevPost!.upvote_count - 1
+                    : prevPost!.upvote_count,
+                downvote_count:
+                  type === 0
+                    ? prevPost!.downvote_count - 1
+                    : prevPost!.downvote_count,
+              } as Post)
+          );
+        }
+      } catch (error) {
+        console.error("Error handling vote removal:", error);
+      }
+    }
+  };
+
+  const handleToggleVote = async () => {
+    try {
+      const oldVoteType = postVoteType;
+      const toggleVoteData = await togglePostVote(post!._id);
+      if (toggleVoteData?.errors) {
+        console.error("Error toggling post vote:", toggleVoteData?.errors);
+      } else {
+        setHasVotedPost(true);
+        setPostVoteType(oldVoteType === 1 ? 0 : 1);
+        setPost(
+          (prevPost) =>
+            ({
+              ...prevPost,
+              upvote_count:
+                oldVoteType === 1
+                  ? prevPost?.upvote_count
+                    ? prevPost?.upvote_count - 1
+                    : 0
+                  : prevPost?.upvote_count || 0 + 1,
+              downvote_count:
+                oldVoteType === 0
+                  ? prevPost?.downvote_count
+                    ? prevPost?.downvote_count - 1
+                    : 0
+                  : prevPost?.downvote_count || 0 + 1,
+            } as Post)
+        );
+      }
+    } catch (error) {
+      console.error("Error toggling post vote:", error);
+    }
+  };
+
+  useEffect(() => {
+    const fetchUserId = async () => {
+      const userId = await AsyncStorage.getItem("user_id");
+      if (!userId || userId === "undefined") {
+        return;
+      }
+      setCurrUserId(userId);
+    };
+    fetchUserId();
+  }, []);
 
   useEffect(() => {
     const fetchPost = async (postId: string) => {
       try {
         setLoading(true);
         const PostResponse = await getPostById(postId);
-        if (PostResponse.errors) {
-          console.error("Failed to fetch post:", PostResponse.errors);
+        if (PostResponse?.errors) {
+          console.error("Failed to fetch post:", PostResponse?.errors);
         }
         if (PostResponse.data) {
           setPost(PostResponse.data);
@@ -52,6 +186,23 @@ export default function PostDetailPage() {
     }
   }, [id]);
 
+  const handleDeletion = async () => {
+    if (!post || !post._id) {
+      Alert.alert("No post to delete");
+    }
+    try {
+      const deleteResponse = await deletePost(post?._id!);
+      console.log(deleteResponse);
+      if (deleteResponse?.errors) {
+        Alert.alert("Error Deleting Post");
+      } else {
+        router.replace("/(forum)/");
+      }
+    } catch (error) {
+      console.error(error);
+      Alert.alert("Error Deleting Post");
+    }
+  };
   if (!post && !loading) {
     return (
       <SafeAreaView style={styles.container}>
@@ -63,6 +214,27 @@ export default function PostDetailPage() {
         </View>
       </SafeAreaView>
     );
+  }
+
+  if (modalOpen && post) {
+    if (mode === "edit") {
+      return (
+        <EditPostModal
+          visible={modalOpen}
+          onClose={() => setModalOpen(false)}
+          post={post!}
+        />
+      );
+    } else if (mode === "delete") {
+      return (
+        <DeletePostModal
+          visible={modalOpen}
+          onClose={() => setModalOpen(false)}
+          onDelete={handleDeletion}
+          postTitle={post.title}
+        />
+      );
+    }
   }
 
   if (loading) {
@@ -77,14 +249,6 @@ export default function PostDetailPage() {
 
   const author = getUserById(post?.author_id || "unknown");
   const timeAgo = getTimeAgo(post?.created_at || new Date().toISOString());
-
-  const handleVote = (type: "up" | "down") => {
-    if (userVote === type) {
-      setUserVote(null);
-    } else {
-      setUserVote(type);
-    }
-  };
 
   if (post) {
     return (
@@ -128,6 +292,32 @@ export default function PostDetailPage() {
             </View>
 
             <Text style={styles.title}>{post.title}</Text>
+            {currUserId === post.author_id ||
+              (true && (
+                <View style={styles.actionButtons}>
+                  <TouchableOpacity
+                    style={styles.actionButton}
+                    onPress={() => {
+                      setModalOpen(true);
+                      setMode("edit");
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Edit2 size={20} color={Colors.primary} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.actionButton}
+                    onPress={() => {
+                      setModalOpen(true);
+                      setMode("delete");
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Trash size={20} color={Colors.error} />
+                  </TouchableOpacity>
+                </View>
+              ))}
 
             <View style={styles.plantInfo}>
               <View style={styles.plantBadge}>
@@ -136,10 +326,16 @@ export default function PostDetailPage() {
             </View>
 
             {post.image_urls && post.image_urls.length > 0 && (
-              <Image
-                source={{ uri: post.image_urls[0] }}
-                style={styles.postImage}
-              />
+              <View style={styles.postImageContainer}>
+                {post.image_urls.map((url, index) => (
+                  <Image
+                    key={index}
+                    source={{ uri: url }}
+                    style={styles.postImage}
+                    resizeMode="cover"
+                  />
+                ))}
+              </View>
             )}
 
             <Text style={styles.postContent}>{post.content}</Text>
@@ -163,24 +359,30 @@ export default function PostDetailPage() {
                   style={[
                     styles.voteButton,
                     styles.upvoteButton,
-                    userVote === "up" && styles.voteButtonActive,
+                    postVoteType === 1 && styles.voteButtonActive,
                   ]}
-                  onPress={() => handleVote("up")}
+                  onPress={() => {
+                    if (hasVotedPost && postVoteType === 0) {
+                      handleToggleVote();
+                    } else {
+                      handleVote(1);
+                    }
+                  }}
                   activeOpacity={0.7}
                 >
                   <ArrowUp
                     size={20}
                     color={
-                      userVote === "up" ? Colors.surface : Colors.textSecondary
+                      postVoteType === 1 ? Colors.surface : Colors.textSecondary
                     }
                   />
                   <Text
                     style={[
                       styles.voteText,
-                      userVote === "up" && styles.voteTextActive,
+                      postVoteType === 1 && styles.voteTextActive,
                     ]}
                   >
-                    {post.upvote_count + (userVote === "up" ? 1 : 0)}
+                    {post.upvote_count}
                   </Text>
                 </TouchableOpacity>
 
@@ -188,42 +390,36 @@ export default function PostDetailPage() {
                   style={[
                     styles.voteButton,
                     styles.downvoteButton,
-                    userVote === "down" && styles.voteButtonActiveDown,
+                    postVoteType === 0 && styles.voteButtonActiveDown,
                   ]}
-                  onPress={() => handleVote("down")}
+                  onPress={() => {
+                    if (hasVotedPost && postVoteType === 1) {
+                      handleToggleVote();
+                    } else {
+                      handleVote(0);
+                    }
+                  }}
                   activeOpacity={0.7}
                 >
                   <ArrowDown
                     size={20}
                     color={
-                      userVote === "down"
-                        ? Colors.surface
-                        : Colors.textSecondary
+                      postVoteType === 0 ? Colors.surface : Colors.textSecondary
                     }
                   />
                   <Text
                     style={[
                       styles.voteText,
-                      userVote === "down" && styles.voteTextActive,
+                      postVoteType === 0 && styles.voteTextActive,
                     ]}
                   >
-                    {post.downvote_count + (userVote === "down" ? 1 : 0)}
+                    {post.downvote_count}
                   </Text>
                 </TouchableOpacity>
               </View>
 
               <TouchableOpacity
                 style={styles.commentButton}
-                activeOpacity={0.7}
-              >
-                <MessageCircle size={20} color={Colors.textSecondary} />
-                <Text style={styles.commentText}>
-                  {post.comment_count} comments
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.viewCommentsButton}
                 onPress={() =>
                   router.push({
                     pathname: "/(forum)/comments/[id]",
@@ -232,7 +428,10 @@ export default function PostDetailPage() {
                 }
                 activeOpacity={0.7}
               >
-                <Text style={styles.viewCommentsText}>View Comments</Text>
+                <MessageCircle size={20} color={Colors.textSecondary} />
+                <Text style={styles.commentText}>
+                  {post.comment_count} comments
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -352,9 +551,15 @@ const styles = StyleSheet.create({
     color: Colors.surface,
   },
   postImage: {
-    width: "100%",
-    height: 240,
+    width: "48%",
+    height: 180,
     borderRadius: 16,
+    marginBottom: Spacing.sm,
+  },
+  postImageContainer: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
     marginBottom: Spacing.md,
   },
   postContent: {
@@ -473,5 +678,26 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: Colors.primary,
     fontWeight: "600",
+  },
+  actionButtons: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    flexDirection: "row",
+    gap: 10,
+  },
+  actionButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.surface,
+    justifyContent: "center",
+    alignItems: "center",
+    marginLeft: 10,
+    shadowColor: Colors.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
 });
