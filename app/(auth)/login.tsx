@@ -50,9 +50,7 @@ export default function LoginScreen() {
   let redirectUri = AuthSession.makeRedirectUri({
   path: "redirect",
   });
-  redirectUri = "https://auth.expo.io/@pulilndu1/leafscan" // 
-
-  console.log(redirectUri);
+  redirectUri = "https://auth.expo.io/@pulilndu1/leafscan" 
 
     const [request, response, promptAsync] = Google.useAuthRequest({
     clientId: "648742039986-6rjnfu8l267m4eqmna2dmbji4h9m6ghj.apps.googleusercontent.com",
