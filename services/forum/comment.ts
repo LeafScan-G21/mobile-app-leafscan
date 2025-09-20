@@ -1,9 +1,9 @@
 /* eslint-disable import/no-unresolved */
 import { CommentCreateSchema } from "@/types/forum";
-import { FORUM_SERVICE_URL } from "@env";
+import { BACKEND_URL } from "@env";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import axios from "axios";
-const FORUM_URL = FORUM_SERVICE_URL;
+const FORUM_URL = `${BACKEND_URL}/forum`;
 
 console.log("Forum Service URL:", FORUM_URL);
 

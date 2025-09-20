@@ -2,15 +2,15 @@ import axios from "axios";
 //import qs from "qs";
 import { PostCreateSchema, PostUpdateSchema } from "@/types/forum";
 // eslint-disable-next-line import/no-unresolved
-import { AUTH_SERVICE_URL, FORUM_SERVICE_URL } from "@env";
+import { BACKEND_URL } from "@env";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import mime from "mime";
 import { Alert } from "react-native";
 
-const FORUM_URL = FORUM_SERVICE_URL;
-const AUTH_URL = AUTH_SERVICE_URL;
+const FORUM_URL = `${BACKEND_URL}/forum`;
+const AUTH_URL = `${BACKEND_URL}/auth`;
 console.log("Forum Service URL:", FORUM_URL);
 console.log("Auth Service URL:", AUTH_URL);
 

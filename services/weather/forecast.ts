@@ -1,8 +1,8 @@
 import axios from "axios";
 // eslint-disable-next-line import/no-unresolved
-import { WEATHER_SERVICE_URL } from "@env";
+import { BACKEND_URL } from "@env";
 
-const FORECAST_URL = WEATHER_SERVICE_URL;
+const FORECAST_URL = `${BACKEND_URL}/weather`;
 
 export const getWeatherForecast = async (
   latitude: string | null,

@@ -6,4 +6,5 @@ declare module "@env" {
   export const PREPROCESSING_SERVICE_URL: string;
   export const PREDICTION_SERVICE_URL: string;
   export const IMAGE_UPLOAD_SERVICE_URL: string;
+  export const BACKEND_URL: string;
 }
