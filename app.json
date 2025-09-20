@@ -8,6 +8,9 @@
     "owner": "pulindu1",
     "userInterfaceStyle": "automatic",
     "scheme": "leafscan",
+    "linking": {
+      "prefixes": ["leafscan://"]
+    },
     "splash": {
       "image": "./assets/images/splash.png",
       "resizeMode": "contain",
