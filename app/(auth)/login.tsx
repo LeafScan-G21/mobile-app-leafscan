@@ -47,15 +47,15 @@ export default function LoginScreen() {
 
   
 
-  const redirectUri = AuthSession.makeRedirectUri({
-    useProxy: true,
+  let redirectUri = AuthSession.makeRedirectUri({
+  path: "redirect",
   });
-  
+  redirectUri = "https://auth.expo.io/@pulilndu1/leafscan" // 
 
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    expoClientId: "648742039986-6rjnfu8l267m4eqmna2dmbji4h9m6ghj.apps.googleusercontent.com",
-    androidClientId: "648742039986-ib6rp221arsfburjn30qqtibrkgvko1a.apps.googleusercontent.com",
-    webClientId: "648742039986-6rjnfu8l267m4eqmna2dmbji4h9m6ghj.apps.googleusercontent.com",
+  console.log(redirectUri);
+
+    const [request, response, promptAsync] = Google.useAuthRequest({
+    clientId: "648742039986-6rjnfu8l267m4eqmna2dmbji4h9m6ghj.apps.googleusercontent.com",
     redirectUri,
   });
 
