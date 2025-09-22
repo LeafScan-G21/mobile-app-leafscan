@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import { Camera, Cloud, Leaf, MapPin } from "lucide-react-native";
 import React, { useState } from "react";
+// ...existing code...
+import useGeolocation from "../../hooks/useGeolocation";
 import {
   Alert,
   Image,
@@ -19,7 +21,9 @@ import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 
 export default function HomeScreen() {
-  const uploadImage = async (uri: string) => {
+  const { location, error: locationError } = useGeolocation();
+
+  const uploadImage = async (uri: string, skipLocation = false) => {
     try {
       // Get file info
       const fileInfo = await FileSystem.getInfoAsync(uri);
@@ -35,8 +39,13 @@ export default function HomeScreen() {
         type: "image/jpeg", // or 'image/png'
       } as any);
 
+      // Optionally add location if available and not skipped
+      if (!skipLocation && location) {
+        formData.append("latitude", location.latitude.toString());
+        formData.append("longitude", location.longitude.toString());
+      }
+
       // Send POST request
-      //update this using your local IP address
       const response = await fetch(
         `${IMAGE_UPLOAD_SERVICE_URL}/api/v1/upload`,
         {
@@ -203,8 +212,28 @@ export default function HomeScreen() {
                   }}
                   onPress={async () => {
                     if (cameraPhoto) {
-                      await uploadImage(cameraPhoto);
-                      setModalVisible(false);
+                      if (locationError) {
+                        Alert.alert(
+                          "Location Permission",
+                          "We couldn't access your location. You can continue without location, but some features may be limited.",
+                          [
+                            {
+                              text: "Continue",
+                              onPress: async () => {
+                                await uploadImage(cameraPhoto, true);
+                                setModalVisible(false);
+                              },
+                            },
+                            {
+                              text: "Cancel",
+                              style: "cancel",
+                            },
+                          ]
+                        );
+                      } else {
+                        await uploadImage(cameraPhoto);
+                        setModalVisible(false);
+                      }
                     }
                   }}
                 >
@@ -309,8 +338,28 @@ export default function HomeScreen() {
                   }}
                   onPress={async () => {
                     if (galleryPhoto) {
-                      await uploadImage(galleryPhoto);
-                      setGalleryModalVisible(false);
+                      if (locationError) {
+                        Alert.alert(
+                          "Location Permission",
+                          "We couldn't access your location. You can continue without location, but some features may be limited.",
+                          [
+                            {
+                              text: "Continue",
+                              onPress: async () => {
+                                await uploadImage(galleryPhoto, true);
+                                setGalleryModalVisible(false);
+                              },
+                            },
+                            {
+                              text: "Cancel",
+                              style: "cancel",
+                            },
+                          ]
+                        );
+                      } else {
+                        await uploadImage(galleryPhoto);
+                        setGalleryModalVisible(false);
+                      }
                     }
                   }}
                 >
