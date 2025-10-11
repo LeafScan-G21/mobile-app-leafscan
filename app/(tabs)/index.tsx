@@ -1,8 +1,7 @@
 import { router } from "expo-router";
-import { Camera, Cloud, Leaf, MapPin } from "lucide-react-native";
+import { Camera, Cloud, Leaf, Stethoscope } from "lucide-react-native";
 import React, { useState } from "react";
 // ...existing code...
-import useGeolocation from "../../hooks/useGeolocation";
 import {
   Alert,
   Image,
@@ -15,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import useGeolocation from "../../hooks/useGeolocation";
 
 import { IMAGE_UPLOAD_SERVICE_URL } from "@env";
 import * as FileSystem from "expo-file-system";
@@ -382,10 +382,6 @@ export default function HomeScreen() {
           </Modal>
 
           <View style={styles.secondaryActions}>
-            <TouchableOpacity style={styles.secondaryAction}>
-              <MapPin size={24} color="#22C55E" strokeWidth={2} />
-              <Text style={styles.secondaryActionText}>My Location</Text>
-            </TouchableOpacity>
             <TouchableOpacity
               style={styles.secondaryAction}
               onPress={() => {
@@ -394,6 +390,19 @@ export default function HomeScreen() {
             >
               <Cloud size={24} color="#3B82F6" strokeWidth={2} />
               <Text style={styles.secondaryActionText}>Weather</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.secondaryAction}
+              onPress={() => {
+                router.push("/(disease)/");
+              }}
+            >
+              <Stethoscope
+                size={24}
+                color="#22C55E"
+                strokeWidth={2}
+              ></Stethoscope>
+              <Text style={styles.secondaryActionText}>Disease Database</Text>
             </TouchableOpacity>
           </View>
         </View>
