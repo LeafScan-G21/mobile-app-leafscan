@@ -1,9 +1,9 @@
-import * as AuthSession from 'expo-auth-session';
+import * as AuthSession from "expo-auth-session";
 import * as Google from "expo-auth-session/providers/google";
-import { Link, router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
-import { Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import { Link, router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react-native";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Image,
@@ -13,47 +13,46 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View
-} from 'react-native';
-import { supabase } from '../../lib/supabase';
+  View,
+} from "react-native";
+import { supabase } from "../../lib/supabase";
 WebBrowser.maybeCompleteAuthSession();
 
 export default function LoginScreen() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
+      Alert.alert("Error", "Please fill in all fields");
       return;
     }
 
     setIsLoading(true);
-    const {error} = await supabase.auth.signInWithPassword({
+    const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
     if (error) {
-      Alert.alert('Login Error', error.message);
+      Alert.alert("Login Error", error.message);
       setIsLoading(false);
       return;
     }
     Alert.alert("Success", "User Logged in successfully");
-    router.replace('/(tabs)/');
+    router.replace("/(tabs)/");
     setIsLoading(false);
   };
 
-  
-
   let redirectUri = AuthSession.makeRedirectUri({
-  path: "redirect",
+    path: "redirect",
   });
-  redirectUri = "https://auth.expo.io/@pulilndu1/leafscan" 
+  redirectUri = "https://auth.expo.io/@pulilndu1/leafscan";
 
-    const [request, response, promptAsync] = Google.useAuthRequest({
-    clientId: "648742039986-6rjnfu8l267m4eqmna2dmbji4h9m6ghj.apps.googleusercontent.com",
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    clientId:
+      "648742039986-6rjnfu8l267m4eqmna2dmbji4h9m6ghj.apps.googleusercontent.com",
     redirectUri,
   });
 
@@ -78,17 +77,18 @@ export default function LoginScreen() {
     exchangeToken();
   }, [response]);
 
-
-
   return (
-    <KeyboardAvoidingView 
-      style={styles.container} 
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       <View style={styles.content}>
         <View style={styles.header}>
           <View style={styles.logoContainer}>
-            <Image source={require('../../assets/images/leafScan.png')} style={{width: 50, height: 50}} />
+            <Image
+              source={require("../../assets/images/leafScan.png")}
+              style={{ width: 50, height: 50 }}
+            />
           </View>
           <Text style={styles.title}>LeafScan</Text>
           <Text style={styles.subtitle}>Sign in to your LeafScan Account</Text>
@@ -118,35 +118,46 @@ export default function LoginScreen() {
               secureTextEntry={!showPassword}
               autoComplete="password"
             />
-            <TouchableOpacity 
+            <TouchableOpacity
               style={styles.eyeIcon}
               onPress={() => setShowPassword(!showPassword)}
             >
-              {showPassword ? 
-                <EyeOff size={20} color="#6B7280" /> : 
+              {showPassword ? (
+                <EyeOff size={20} color="#6B7280" />
+              ) : (
                 <Eye size={20} color="#6B7280" />
-              }
+              )}
             </TouchableOpacity>
           </View>
-          <Link href={'(auth)/forgot-password'} asChild>
-            <TouchableOpacity><Text>Forgot Password</Text></TouchableOpacity>
+          <Link href={"(auth)/forgot-password"} asChild>
+            <TouchableOpacity>
+              <Text>Forgot Password</Text>
+            </TouchableOpacity>
           </Link>
 
-          <TouchableOpacity 
-            style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}
+          <TouchableOpacity
+            style={[
+              styles.loginButton,
+              isLoading && styles.loginButtonDisabled,
+            ]}
             onPress={handleLogin}
             disabled={isLoading}
           >
             <Text style={styles.loginButtonText}>
-              {isLoading ? 'Signing in...' : 'Sign In'}
+              {isLoading ? "Signing in..." : "Sign In"}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.googleButton}
-            onPress={() => { promptAsync(); }}
+            onPress={() => {
+              promptAsync();
+            }}
           >
-            <Image source={require('../../assets/images/google.png')} style={styles.googleIcon} />
+            <Image
+              source={require("../../assets/images/google.png")}
+              style={styles.googleIcon}
+            />
             <Text style={styles.googleButtonText}>Sign up with Google</Text>
           </TouchableOpacity>
 
@@ -157,20 +168,20 @@ export default function LoginScreen() {
           </View>
 
           <View style={styles.signupContainer}>
-            <Text style={styles.signupText}>Don't have an account? </Text>
+            <Text style={styles.signupText}>Don&apos;t have an account? </Text>
             <Link href="/(auth)/register" asChild>
               <TouchableOpacity>
                 <Text style={styles.signupLink}>Sign up</Text>
               </TouchableOpacity>
             </Link>
           </View>
-          <View style={{marginTop: 20}}>
+          <View style={{ marginTop: 20 }}>
             <Link href="/(tabs)/" asChild>
               <TouchableOpacity style={styles.button}>
                 <Text style={styles.text}>Continue as Guest</Text>
               </TouchableOpacity>
             </Link>
-            </View>
+          </View>
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -180,7 +191,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: "#F8FAFC",
   },
   content: {
     flex: 1,
@@ -189,41 +200,41 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   header: {
-    alignItems: 'center',
+    alignItems: "center",
     marginBottom: 48,
   },
   logoContainer: {
     width: 80,
     height: 80,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: "#DCFCE7",
     borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 16,
   },
   title: {
     fontSize: 40,
-    fontWeight: '700',
-    color: '#388E3C',
+    fontWeight: "700",
+    color: "#388E3C",
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: '#6B7280',
-    textAlign: 'center',
+    color: "#6B7280",
+    textAlign: "center",
   },
   form: {
     flex: 1,
   },
   inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
     borderRadius: 12,
     marginBottom: 16,
     paddingHorizontal: 16,
     height: 56,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
@@ -235,62 +246,62 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 16,
-    color: '#1F2937',
+    color: "#1F2937",
   },
   eyeIcon: {
     padding: 4,
   },
   loginButton: {
-    backgroundColor: '#388E3C',
+    backgroundColor: "#388E3C",
     borderRadius: 12,
     height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginTop: 8,
-    shadowColor: '#388E3C',
+    shadowColor: "#388E3C",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 4,
   },
   loginButtonDisabled: {
-    backgroundColor: '#9CA3AF',
+    backgroundColor: "#9CA3AF",
     shadowOpacity: 0,
     elevation: 0,
   },
   loginButtonText: {
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginVertical: 32,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: "#E5E7EB",
   },
   dividerText: {
     marginHorizontal: 16,
-    color: '#6B7280',
+    color: "#6B7280",
     fontSize: 14,
   },
   signupContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
   },
   signupText: {
-    color: '#6B7280',
+    color: "#6B7280",
     fontSize: 16,
   },
   signupLink: {
-    color: '#22C55E',
+    color: "#22C55E",
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: "600",
   },
   button: {
     width: "100%",
@@ -312,24 +323,24 @@ const styles = StyleSheet.create({
   },
 
   googleButton: {
-  flexDirection: 'row',
-  alignItems: 'center',
-  justifyContent: 'center',
-  backgroundColor: '#FFFFFF',
-  borderRadius: 12,
-  height: 56,
-  marginTop: 16,
-  borderWidth: 1,
-  borderColor: '#E5E7EB',
-},
-googleIcon: {
-  width: 24,
-  height: 24,
-  marginRight: 12,
-},
-googleButtonText: {
-  color: '#374151',
-  fontSize: 16,
-  fontWeight: '600',
-},
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    height: 56,
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+  },
+  googleIcon: {
+    width: 24,
+    height: 24,
+    marginRight: 12,
+  },
+  googleButtonText: {
+    color: "#374151",
+    fontSize: 16,
+    fontWeight: "600",
+  },
 });
