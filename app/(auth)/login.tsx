@@ -40,7 +40,7 @@ export default function LoginScreen() {
       setIsLoading(false);
       return;
     }
-    Alert.alert("Success", "User Logged in successfully");
+    // Alert.alert("Success", "User Logged in successfully");
     router.replace('/(tabs)/');
     setIsLoading(false);
   };
@@ -129,7 +129,7 @@ export default function LoginScreen() {
             </TouchableOpacity>
           </View>
           <Link href={'(auth)/forgot-password'} asChild>
-            <TouchableOpacity><Text>Forgot Password</Text></TouchableOpacity>
+            <TouchableOpacity><Text style={styles.forgotPasswordText}>Forgot Password</Text></TouchableOpacity>
           </Link>
 
           <TouchableOpacity 
@@ -164,13 +164,13 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </Link>
           </View>
-          <View style={{marginTop: 20}}>
+          {/* <View style={{marginTop: 20}}>
             <Link href="/(tabs)/" asChild>
               <TouchableOpacity style={styles.button}>
                 <Text style={styles.text}>Continue as Guest</Text>
               </TouchableOpacity>
             </Link>
-            </View>
+          </View> */}
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   signupLink: {
-    color: '#22C55E',
+    color: '#0e7132ff',
     fontSize: 16,
     fontWeight: '600',
   },
@@ -332,4 +332,9 @@ googleButtonText: {
   fontSize: 16,
   fontWeight: '600',
 },
+forgotPasswordText: {
+    color: "#0e7132ff",
+    fontSize: 14,
+    textAlign: "right",
+}
 });

@@ -15,7 +15,7 @@ console.log("Forum Service URL:", FORUM_URL);
 console.log("Auth Service URL:", AUTH_URL);
 
 export const getLatestPosts = async (start: number, limit: number) => {
-  ////console.log("Fetching latest posts from:", FORUM_URL);
+  console.log("Fetching latest posts from:", FORUM_URL);
   try {
     const response = await axios.get(`${FORUM_URL}/post/latest`, {
       params: { start, limit },

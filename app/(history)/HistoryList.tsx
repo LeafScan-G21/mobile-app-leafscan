@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { View, Text, FlatList, StyleSheet } from "react-native";
+import { FlatList, StyleSheet, Text } from "react-native";
 import HistoryCard from "./HistoryCard";
 import HistoryLoader from "./HistoryLoader";
 
@@ -15,7 +15,9 @@ interface HistoryListProps {
   userId: string;
 }
 
-const API_URL = "http://192.168.56.1:8000/history"; // Use your local IP and backend port
+import { BACKEND_URL } from "@env";
+
+const API_URL = `${BACKEND_URL}/history`; // Use your local IP and backend port
 
 const HistoryList: React.FC<HistoryListProps> = ({ userId }) => {
   const [history, setHistory] = useState<HistoryItem[]>([]);
