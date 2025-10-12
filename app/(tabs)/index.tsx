@@ -1,6 +1,10 @@
 import { router } from "expo-router";
-import { Camera, Cloud, Leaf, Stethoscope } from "lucide-react-native";
-import React, { useState } from "react";
+ 
+import { Camera, Cloud, Leaf, MapPin, Stethoscope } from "lucide-react-native";
+import React, { useEffect, useState } from "react";
+import { fetchHistory } from "../../services/history/fetchHistory";
+
+ 
 // ...existing code...
 import {
   Alert,
@@ -22,6 +26,25 @@ import * as ImagePicker from "expo-image-picker";
 
 export default function HomeScreen() {
   const { location, error: locationError } = useGeolocation();
+
+    // State for recent diagnosis
+  const [recentDiagnosis, setRecentDiagnosis] = useState<any | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  // TODO: Replace 'user123' with the actual user ID from your auth/user state
+  useEffect(() => {
+    fetchHistory("user123")
+      .then((data: any[]) => {
+        if (data && data.length > 0) {
+          setRecentDiagnosis(data[0]);
+        } else {
+          setRecentDiagnosis(null);
+        }
+      })
+      .catch((err: any) => setHistoryError(err.message))
+      .finally(() => setHistoryLoading(false));
+  }, []);
 
   const uploadImage = async (uri: string, skipLocation = false) => {
     try {
@@ -409,11 +432,35 @@ export default function HomeScreen() {
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Recent Diagnoses</Text>
-          <View style={styles.placeholder}>
-            <Text style={styles.placeholderText}>
-              No diagnoses yet. Start by scanning your first plant!
-            </Text>
-          </View>
+          {historyLoading ? (
+            <View style={styles.placeholder}>
+              <Text style={styles.placeholderText}>Loading...</Text>
+            </View>
+          ) : historyError ? (
+            <View style={styles.placeholder}>
+              <Text style={[styles.placeholderText, { color: '#ef4444' }]}>{historyError}</Text>
+            </View>
+          ) : recentDiagnosis ? (
+            <View style={styles.placeholder}>
+              {/* Customize the fields below based on your history item structure */}
+              <Text style={[styles.placeholderText, { fontWeight: 'bold', fontSize: 16 }]}>Plant: {recentDiagnosis.plantName || 'Unknown'}</Text>
+              <Text style={styles.placeholderText}>Diagnosis: {recentDiagnosis.diagnosis || 'N/A'}</Text>
+              <Text style={styles.placeholderText}>Date: {recentDiagnosis.date || 'N/A'}</Text>
+              {/* Add more fields as needed */}
+              <Pressable
+                style={{ marginTop: 16, alignSelf: 'center', padding: 8, backgroundColor: '#22C55E', borderRadius: 6 }}
+                onPress={() => router.push('/(history)/UserHistoryScreen')}
+              >
+                <Text style={{ color: '#fff', fontWeight: 'bold' }}>See More</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.placeholder}>
+              <Text style={styles.placeholderText}>
+                No diagnoses yet. Start by scanning your first plant!
+              </Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.section}>
