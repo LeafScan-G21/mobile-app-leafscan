@@ -1,7 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react-hooks/exhaustive-deps */
-import React, { useEffect, useState } from "react";
-
 import ManualInput from "@/components/weather/ManualInput";
 import {
   getCurrentWeather,
@@ -10,8 +8,10 @@ import {
 import { CurrentWeatherData, ForecastEntry } from "@/types/forecast";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Location from "expo-location";
+import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
+  ArrowLeft,
   Cloud,
   CloudRain,
   Droplet,
@@ -22,8 +22,9 @@ import {
   Sun,
   Thermometer,
   Umbrella,
-  Wind,
+  Wind
 } from "lucide-react-native";
+import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -48,6 +49,7 @@ export default function WeatherScreen() {
   const [address, setAddress] = useState("");
   const [locationFailed, setLocationFailed] = useState(false);
   const [isManual, setIsManual] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     loadWeatherData();
@@ -79,8 +81,8 @@ export default function WeatherScreen() {
       } else {
         foreCastResponse = await getWeatherForecast(null, null, address);
       }
-      await AsyncStorage.setItem("latitude", foreCastResponse?.data.latitude);
-      await AsyncStorage.setItem("longitude", foreCastResponse?.data.longitude);
+      await AsyncStorage.setItem("latitude", foreCastResponse?.data.latitude.toString());
+      await AsyncStorage.setItem("longitude", foreCastResponse?.data.longitude.toString());
       await AsyncStorage.setItem("address", foreCastResponse?.data.location);
       setAddress(foreCastResponse?.data.location);
 
@@ -226,7 +228,9 @@ export default function WeatherScreen() {
     );
   }
 
-  return locationFailed ? (
+  // Replace the entire return (...) block in your component with this
+
+return locationFailed ? (
     <View style={styles.errorContainer}>
       <Leaf size={48} color="#0C4513" />
       <Text style={styles.errorTitle}>Location Access Failed</Text>
@@ -263,20 +267,29 @@ export default function WeatherScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <MapPin size={20} color="#043D09" />
-          <Text style={styles.location}>{address}</Text>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => router.back()}
+          >
+            <ArrowLeft size={30} color="#043D09" />
+          </TouchableOpacity>
+          <View style={styles.headerContent}>
+            <MapPin size={20} color="#043D09" />
+            <Text style={styles.location}>{address}</Text>
+          </View>
         </View>
 
         {/* Current Weather */}
         <View style={styles.currentWeather}>
           <View style={styles.mainWeatherInfo}>
             <Text style={styles.temperature}>
-              {currentData?.current_temperature?.toFixed(1)}°C
+              {/* CORRECTED */}
+              {(currentData?.current_temperature ?? 0).toFixed(1)}°C
             </Text>
           </View>
           <Text style={styles.feelsLike}>
-            Feels like {currentData?.current_apparent_temperature.toFixed(1)}
-            °C
+            {/* CORRECTED */}
+            Feels like {(currentData?.current_apparent_temperature ?? 0).toFixed(1)}°C
           </Text>
         </View>
 
@@ -286,38 +299,42 @@ export default function WeatherScreen() {
             <WeatherDetail
               icon={<Thermometer size={20} color="#22C55E" />}
               label="Feels like"
-              value={`${currentData?.current_apparent_temperature.toFixed(
-                1
-              )}°C`}
+              // CORRECTED
+              value={`${(currentData?.current_apparent_temperature ?? 0).toFixed(1)}°C`}
             />
             <WeatherDetail
               icon={<Droplets size={20} color="#22C55E" />}
               label="Humidity"
-              value={`${currentData?.current_relative_humidity}%`}
+              // CORRECTED (Added ?? 0 for safety)
+              value={`${currentData?.current_relative_humidity ?? 0}%`}
             />
           </View>
           <View style={styles.detailRow}>
             <WeatherDetail
               icon={<Wind size={20} color="#22C55E" />}
               label="Wind Speed"
-              value={`${currentData?.current_wind_speed.toFixed(2)} km/h`}
+              // CORRECTED
+              value={`${(currentData?.current_wind_speed ?? 0).toFixed(2)} km/h`}
             />
             <WeatherDetail
               icon={<Cloud size={20} color="#22C55E" />}
               label="Cloud Cover"
-              value={`${currentData?.current_cloud_cover} %`}
+              // CORRECTED (Added ?? 0 for safety)
+              value={`${currentData?.current_cloud_cover ?? 0} %`}
             />
           </View>
           <View style={styles.detailRow}>
             <WeatherDetail
               icon={<Gauge size={20} color="#22C55E" />}
               label="Pressure"
-              value={`${currentData?.current_surface_pressure.toFixed(2)} hPa`}
+              // CORRECTED
+              value={`${(currentData?.current_surface_pressure ?? 0).toFixed(2)} hPa`}
             />
             <WeatherDetail
               icon={<Droplets size={20} color="#22C55E" />}
               label="Rain"
-              value={`${currentData?.current_rain}`}
+              // CORRECTED (Added ?? 0 for safety)
+              value={`${currentData?.current_rain ?? 0}`}
             />
           </View>
         </View>
@@ -464,18 +481,30 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    paddingTop: 60,
-    paddingHorizontal: 20,
+    paddingTop: 100,
     paddingBottom: 20,
     backgroundColor: "linear-gradient(135deg, #DCFCE7 0%, #BBF7D0 100%)",
-    justifyContent: "center",
     alignItems: "center",
+    position: "relative",
+  },
+  backButton: {
+    position: "absolute",
+    left: 10,
+    top: 60,
+    zIndex: 1,
+    padding: 10,
+  },
+  headerContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
   },
   location: {
     fontSize: 28,
     fontWeight: "700",
     textAlign: "center",
     color: "#043D09",
+    marginLeft: 8,
   },
   country: {
     fontSize: 16,

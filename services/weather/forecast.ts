@@ -10,6 +10,7 @@ export const getWeatherForecast = async (
   address: string | null
 ) => {
   try {
+    console.log("Fetching weather forecast from:", FORECAST_URL);
     const response = await axios.get(`${FORECAST_URL}/forecast`, {
       params: { latitude, longitude, address },
       withCredentials: true,
