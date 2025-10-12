@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Camera, Cloud, Leaf, MapPin } from "lucide-react-native";
+import { Camera, Cloud, Leaf, MapPin, Stethoscope } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import { fetchHistory } from "../../services/history/fetchHistory";
 
