@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { FlatList, StyleSheet, Text } from "react-native";
+import { fetchHistory } from "../../services/history/fetchHistory";
 import HistoryCard from "./HistoryCard";
 import HistoryLoader from "./HistoryLoader";
 
@@ -15,32 +16,19 @@ interface HistoryListProps {
   userId: string;
 }
 
-import { BACKEND_URL } from "@env";
-
-const API_URL = `${BACKEND_URL}/history`; // Use your local IP and backend port
+const API_URL = "http://192.168.27.225:8000/history"; // Use your local IP and backend port
 
 const HistoryList: React.FC<HistoryListProps> = ({ userId }) => {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchHistory = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-        const response = await fetch(`${API_URL}/${userId}`);
-        if (!response.ok) throw new Error("Failed to fetch history");
-        const data = await response.json();
-        setHistory(data);
-      } catch (err: any) {
-        setError(err.message || "Unknown error");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchHistory();
-  }, [userId]);
+    useEffect(() => {
+      fetchHistory(userId)
+        .then((data: any[]) => setHistory(data))
+        .catch((err: any) => setError(err.message))
+        .finally(() => setLoading(false));
+    }, [userId]);
 
   if (loading) return <HistoryLoader />;
   if (error) return <Text style={styles.error}>{error}</Text>;
