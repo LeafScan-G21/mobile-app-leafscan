@@ -197,6 +197,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react-native";
 import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Image,
   KeyboardAvoidingView,
@@ -205,7 +206,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import { supabase } from "../../lib/supabase";
 
@@ -256,6 +257,28 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    const checkAuthStatus = async () => {
+      try {
+        const sessionString = await AsyncStorage.getItem(STORAGE_KEYS.USER_SESSION);
+        
+        if (sessionString) {
+          console.log('✅ Found existing session, redirecting...');
+          router.replace('/(tabs)/');
+        } else {
+          setIsCheckingAuth(false);
+        }
+      } catch (error) {
+        console.error('❌ Error checking auth status:', error);
+        setIsCheckingAuth(false);
+      }
+    };
+
+    checkAuthStatus();
+  }, []);
+
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -335,6 +358,14 @@ export default function LoginScreen() {
     exchangeToken();
   }, [response]);
 
+  if (isCheckingAuth) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color="#16a34a" />
+      </View>
+    );
+  }
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -387,11 +418,13 @@ export default function LoginScreen() {
               )}
             </TouchableOpacity>
           </View>
+          <View style={styles.forgotPasswordContainer}>
           <Link href={"(auth)/forgot-password"} asChild>
             <TouchableOpacity>
               <Text>Forgot Password</Text>
             </TouchableOpacity>
           </Link>
+          </View>
 
           <TouchableOpacity
             style={[
@@ -473,6 +506,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E5E7EB',
   },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
   inputIcon: {
     marginRight: 8,
   },
@@ -562,6 +601,12 @@ const styles = StyleSheet.create({
     color: '#16a34a',
     fontSize: 14,
     fontWeight: '500',
+  },
+  forgotPasswordContainer: {
+    width: '100%',
+    alignItems: 'flex-end',
+    marginBottom: 24, // Adds space before the login button
+    marginTop: -8,   // Reduces space after the password input
   },
 });
 
