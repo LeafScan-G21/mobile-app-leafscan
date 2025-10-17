@@ -1,16 +1,19 @@
+import { BACKEND_URL } from "@env";
+import { useKeyboard } from "@react-native-community/hooks";
 import { Bot, Send, User } from "lucide-react-native";
 import React, { useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
 
 type Message = {
   id: number;
@@ -19,11 +22,92 @@ type Message = {
   timestamp: Date;
 };
 
-export default function index() {
+const BACKEND = BACKEND_URL || "http://localhost:8000";
+
+// 🔹 Format message text into structured components (paragraphs, lists, etc.)
+const formatMessage = (text: string) => {
+  const lines = text.split("\n");
+  const elements: any[] = [];
+  let currentList: any[] = [];
+  let listType: string | null = null;
+
+  lines.forEach((line) => {
+    // Numbered lists: 1. **Heading** details
+    const numberedMatch = line.match(/^(\d+)\.\s\*\*(.*?)\*\*(.*)$/);
+    if (numberedMatch) {
+      if (listType !== "numbered") {
+        if (currentList.length > 0) {
+          elements.push({ type: listType, items: currentList });
+          currentList = [];
+        }
+        listType = "numbered";
+      }
+      currentList.push({
+        number: numberedMatch[1],
+        bold: numberedMatch[2],
+        rest: numberedMatch[3],
+      });
+      return;
+    }
+
+    // Bullet points: ***Heading:*** details
+    const bulletMatch = line.match(/^\*\*\*(.*?):?\*\*(.*)$/);
+    if (bulletMatch) {
+      if (listType !== "bullet") {
+        if (currentList.length > 0) {
+          elements.push({ type: listType, items: currentList });
+          currentList = [];
+        }
+        listType = "bullet";
+      }
+      currentList.push({
+        bold: bulletMatch[1],
+        rest: bulletMatch[2],
+      });
+      return;
+    }
+
+    // Flush list if a normal line appears
+    if (currentList.length > 0) {
+      elements.push({ type: listType, items: currentList });
+      currentList = [];
+      listType = null;
+    }
+
+    // Normal paragraph
+    if (line.trim()) {
+      elements.push({ type: "paragraph", text: line });
+    }
+  });
+
+  // Push any remaining list
+  if (currentList.length > 0) {
+    elements.push({ type: listType, items: currentList });
+  }
+
+  return elements;
+};
+
+// 🔹 Render bold text (**...**)
+const renderBoldText = (text: string) => {
+  const parts = text.split(/(\*\*.*?\*\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return (
+        <Text key={i} style={{ fontWeight: "bold" }}>
+          {part.slice(2, -2)}
+        </Text>
+      );
+    }
+    return <Text key={i}>{part}</Text>;
+  });
+};
+
+export default function ChatbotScreen() {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 1,
-      text: "Hello! I'm your AI assistant. How can I help you today?",
+      text: "Hello! I'm your Plant Disease Assistant. Ask me about plant diseases, their symptoms, or care advice!",
       sender: "bot",
       timestamp: new Date(),
     },
@@ -31,6 +115,7 @@ export default function index() {
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const scrollViewRef = useRef<ScrollView | null>(null);
+  const keyboard = useKeyboard();
 
   const scrollToBottom = () => {
     scrollViewRef.current?.scrollToEnd({ animated: true });
@@ -38,7 +123,7 @@ export default function index() {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, keyboard.keyboardShown]);
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -51,24 +136,16 @@ export default function index() {
     };
 
     setMessages((prev) => [...prev, userMessage]);
-    let userQuestion = input;
+    const userQuestion = input;
     setInput("");
     setIsTyping(true);
 
     try {
-      const formData = new FormData();
-      userQuestion +=
-        "Answer without saying Hello! I'm a digital extension agent powered by artificial intelligence, working for PlantVillage.";
-      formData.append("question", userQuestion);
-      formData.append("response_length", "medium");
-
-      const response = await fetch(
-        "https://llm.plantvillage.psu.edu:8080/api/v2/ask?session_id=068db4a9-4d5c-77b2-8000-7df536d566e6",
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
+      const response = await fetch(`http://10.10.13.240:8008/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: userQuestion }),
+      });
 
       const data = await response.json();
 
@@ -77,132 +154,196 @@ export default function index() {
         text:
           data.answer ||
           data.response ||
-          "Sorry, I could not process your request.",
+          "I don't know based on the provided documents.",
         sender: "bot",
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, botMessage]);
     } catch (error) {
-      const errorMessage: Message = {
-        id: messages.length + 2,
-        text:
-          "Sorry, there was an error connecting to the chatbot. Please try again.",
-        sender: "bot",
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, errorMessage]);
+      console.error("Error:", error);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: messages.length + 2,
+          text: "Sorry, there was an error connecting to the chatbot.",
+          sender: "bot",
+          timestamp: new Date(),
+        },
+      ]);
     } finally {
       setIsTyping(false);
     }
   };
+    return (
+    <View style={styles.container}>
 
-  return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
       {/* Header */}
+      <KeyboardAwareScrollView
+    extraScrollHeight={20} // 👈 adjusts how much content moves up
+    enableOnAndroid={true}
+    keyboardOpeningTime={0}
+    contentContainerStyle={{ flexGrow: 1 }}
+  >
       <View style={styles.header}>
         <View style={styles.headerIcon}>
           <Bot color="#fff" size={24} />
         </View>
         <View>
-          <Text style={styles.headerTitle}>AI Assistant</Text>
-          <Text style={styles.headerSubtitle}>Always here to help</Text>
+          <Text style={styles.headerTitle}>Plant Disease Assistant</Text>
+          <Text style={styles.headerSubtitle}>
+            Helping you keep your plants healthy
+          </Text>
         </View>
       </View>
+      </KeyboardAwareScrollView>
 
       {/* Messages */}
-      <ScrollView
-        ref={scrollViewRef}
-        contentContainerStyle={styles.messagesContainer}
-        onContentSizeChange={scrollToBottom}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 50 : 0}
       >
-        {messages.map((message) => (
-          <View
-            key={message.id}
-            style={[
-              styles.messageRow,
-              message.sender === "user" && styles.userRow,
-            ]}
-          >
+        <ScrollView
+          ref={scrollViewRef}
+          contentContainerStyle={[styles.messagesContainer, { paddingBottom: 100 }]}
+          onContentSizeChange={scrollToBottom}
+          showsVerticalScrollIndicator={false}
+        >
+          {messages.map((message) => (
             <View
+              key={message.id}
               style={[
-                styles.avatar,
-                message.sender === "user"
-                  ? styles.userAvatar
-                  : styles.botAvatar,
+                styles.messageRow,
+                message.sender === "user" && styles.userRow,
               ]}
             >
-              {message.sender === "user" ? (
-                <User color="#fff" size={18} />
-              ) : (
-                <Bot color="#555" size={18} />
-              )}
-            </View>
-
-            <View
-              style={[
-                styles.messageBubble,
-                message.sender === "user"
-                  ? styles.userBubble
-                  : styles.botBubble,
-              ]}
-            >
-              <Text
+              <View
                 style={[
-                  styles.messageText,
-                  message.sender === "user" && { color: "#fff" },
+                  styles.avatar,
+                  message.sender === "user"
+                    ? styles.userAvatar
+                    : styles.botAvatar,
                 ]}
               >
-                {message.text}
-              </Text>
-              <Text style={styles.timestamp}>
-                {message.timestamp.toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </Text>
-            </View>
-          </View>
-        ))}
+                {message.sender === "user" ? (
+                  <User color="#fff" size={18} />
+                ) : (
+                  <Bot color="#555" size={18} />
+                )}
+              </View>
 
-        {isTyping && (
-          <View style={styles.messageRow}>
-            <View style={[styles.avatar, styles.botAvatar]}>
-              <Bot color="#555" size={18} />
-            </View>
-            <View style={[styles.messageBubble, styles.botBubble]}>
-              <ActivityIndicator size="small" color="#666" />
-            </View>
-          </View>
-        )}
-      </ScrollView>
+              <View
+                style={[
+                  styles.messageBubble,
+                  message.sender === "user"
+                    ? styles.userBubble
+                    : styles.botBubble,
+                ]}
+              >
+                {message.sender === "bot" ? (
+                  formatMessage(message.text).map((element, idx) => {
+                    if (element.type === "paragraph") {
+                      return (
+                        <Text key={idx} style={styles.messageText}>
+                          {renderBoldText(element.text)}
+                        </Text>
+                      );
+                    } else if (element.type === "numbered") {
+                      return (
+                        <View key={idx} style={{ marginLeft: 8 }}>
+                          {element.items.map((item: any, i: number) => (
+                            <Text key={i} style={styles.messageText}>
+                              <Text style={{ fontWeight: "bold" }}>
+                                {item.number}. {item.bold}:
+                              </Text>{" "}
+                              {item.rest}
+                            </Text>
+                          ))}
+                        </View>
+                      );
+                    } else if (element.type === "bullet") {
+                      return (
+                        <View key={idx} style={{ marginLeft: 8 }}>
+                          {element.items.map((item: any, i: number) => (
+                            <Text key={i} style={styles.messageText}>
+                              {"• "}
+                              <Text style={{ fontWeight: "bold" }}>
+                                {item.bold}:
+                              </Text>{" "}
+                              {item.rest}
+                            </Text>
+                          ))}
+                        </View>
+                      );
+                    }
+                    return null;
+                  })
+                ) : (
+                  <Text style={[styles.messageText, { color: "#fff" }]}>
+                    {message.text}
+                  </Text>
+                )}
 
-      {/* Input Bar */}
-      <View style={styles.inputBar}>
-        <TextInput
-          style={styles.input}
-          placeholder="Type your message..."
-          value={input}
-          onChangeText={setInput}
-          onSubmitEditing={handleSend}
-          returnKeyType="send"
-        />
-        <TouchableOpacity
-          onPress={handleSend}
-          disabled={!input.trim()}
+                <Text style={styles.timestamp}>
+                  {message.timestamp.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </Text>
+              </View>
+            </View>
+          ))}
+
+          {isTyping && (
+            <View style={styles.messageRow}>
+              <View style={[styles.avatar, styles.botAvatar]}>
+                <Bot color="#555" size={18} />
+              </View>
+              <View style={[styles.messageBubble, styles.botBubble]}>
+                <ActivityIndicator size="small" color="#666" />
+              </View>
+            </View>
+          )}
+        </ScrollView>
+
+        {/* Input bar — dynamically stays above keyboard */}
+        <View
           style={[
-            styles.sendButton,
-            !input.trim() && { backgroundColor: "#ccc" },
+            styles.inputBar,
+            {
+              marginBottom:
+                Platform.OS === "ios"
+                  ? keyboard.keyboardHeight
+                  : keyboard.keyboardShown
+                  ? keyboard.keyboardHeight
+                  : 0,
+            },
           ]}
         >
-          <Send color="#fff" size={20} />
-        </TouchableOpacity>
-      </View>
-    </KeyboardAvoidingView>
+          <TextInput
+            style={styles.input}
+            placeholder="Type your message..."
+            value={input}
+            onChangeText={setInput}
+            onSubmitEditing={handleSend}
+            returnKeyType="send"
+          />
+          <TouchableOpacity
+            onPress={handleSend}
+            disabled={!input.trim()}
+            style={[
+              styles.sendButton,
+              !input.trim() && { backgroundColor: "#ccc" },
+            ]}
+          >
+            <Send color="#fff" size={20} />
+          </TouchableOpacity>
+        </View>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#f0fdf4" },
@@ -246,8 +387,13 @@ const styles = StyleSheet.create({
   },
   userBubble: { backgroundColor: "#16a34a", borderTopRightRadius: 4 },
   botBubble: { backgroundColor: "#fff", borderTopLeftRadius: 4, elevation: 2 },
-  messageText: { fontSize: 14, color: "#1f2937" },
-  timestamp: { fontSize: 10, color: "#9ca3af", marginTop: 4, textAlign: "right" },
+  messageText: { fontSize: 14, color: "#1f2937", marginBottom: 4 },
+  timestamp: {
+    fontSize: 10,
+    color: "#9ca3af",
+    marginTop: 2,
+    textAlign: "right",
+  },
   inputBar: {
     flexDirection: "row",
     alignItems: "center",

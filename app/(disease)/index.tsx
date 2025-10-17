@@ -3,6 +3,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Picker } from "@react-native-picker/picker";
 import axios from "axios";
 import Constants from "expo-constants";
+import { useRouter } from "expo-router";
+import { ArrowLeft } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -16,6 +18,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+ const router = useRouter();
 
 interface Disease {
   _id: string;
@@ -30,6 +33,7 @@ interface Disease {
   spread_mechanisms?: string;
   care_advices?: string;
 }
+
 
 const DiseaseData = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -68,7 +72,7 @@ const DiseaseData = () => {
       const authData = authDataStr ? JSON.parse(authDataStr) : {};
       const token = authData?.access_token || "";
       const res = await axios.get(
-        `${PREDICTION_URL}/api/v1/diseases?limit=20&skip=0&include_count=true`,
+        `${PREDICTION_URL}/api/v1/diseases?limit=40&skip=0&include_count=true`,
         {
           headers: {
             "Content-Type": "application/json",
@@ -437,8 +441,15 @@ const DiseaseData = () => {
   // Main list view
   return (
     <View style={styles.container}>
+      <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => router.back()}
+          >
+            <ArrowLeft size={30} color="#043D09" />
+          </TouchableOpacity>
       {/* Header */}
       <View style={styles.mainHeader}>
+        
         <View style={styles.iconContainer}>
           <Ionicons name="leaf" size={32} color="#10b981" />
         </View>
@@ -554,6 +565,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f9fafb",
+    marginTop:-50,
   },
   centerContainer: {
     flex: 1,
@@ -642,8 +654,10 @@ const styles = StyleSheet.create({
     borderBottomColor: "#d1fae5",
   },
   backButton: {
-    padding: 8,
-    marginRight: 12,
+    marginLeft:20,
+    marginBottom: -50,
+    marginTop:100,
+    zIndex: 10,
   },
   headerTitleContainer: {
     flexDirection: "row",
