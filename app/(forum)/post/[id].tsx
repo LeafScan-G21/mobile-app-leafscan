@@ -15,7 +15,7 @@ import {
 } from "@/services/forum/vote";
 import { Post } from "@/types/forum";
 import { getTimeAgo } from "@/utils/time";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { getUserId } from "@/utils/user";
 import { router, useLocalSearchParams } from "expo-router";
 import {
   ArrowDown,
@@ -179,7 +179,7 @@ export default function PostDetailPage() {
 
   useEffect(() => {
     const fetchUserId = async () => {
-      const userId = await AsyncStorage.getItem("user_id");
+      const userId = await getUserId();
       if (!userId || userId === "undefined") {
         return;
       }
@@ -315,7 +315,7 @@ export default function PostDetailPage() {
 
             <View style={styles.titleContainer}>
               <Text style={styles.title}>{post.title}</Text>
-              {(currUserId === post.author_id || true) && (
+              {currUserId === post.author_id && (
                 <View style={styles.actionButtons}>
                   <TouchableOpacity
                     style={styles.actionButton}

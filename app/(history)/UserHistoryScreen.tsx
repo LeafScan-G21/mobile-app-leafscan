@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, SafeAreaView, StyleSheet } from "react-native";
+import { SafeAreaView, StyleSheet, Text } from "react-native";
 import HistoryList from "./HistoryList";
 
 // TODO: Replace with actual user ID from auth context or props

@@ -1,4 +1,6 @@
 import axios from "axios";
+
+import { getToken } from "@/utils/user";
 // eslint-disable-next-line import/no-unresolved
 import { BACKEND_URL } from "@env";
 
@@ -10,12 +12,14 @@ export const getWeatherForecast = async (
   address: string | null
 ) => {
   try {
-    console.log("Fetching weather forecast from:", FORECAST_URL);
+    const token = await getToken();
+
     const response = await axios.get(`${FORECAST_URL}/forecast`, {
       params: { latitude, longitude, address },
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     return response.data;
@@ -31,11 +35,14 @@ export const getCurrentWeather = async (
   longitude: string
 ) => {
   try {
+    const token = await getToken();
+
     const response = await axios.get(`${FORECAST_URL}/current`, {
       params: { latitude, longitude },
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     return response.data;

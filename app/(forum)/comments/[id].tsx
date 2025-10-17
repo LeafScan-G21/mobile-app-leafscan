@@ -323,25 +323,6 @@ export default function CommentsPage() {
   );
 }
 
-function getTimeAgo(dateString: string): string {
-  const date = new Date(dateString);
-  const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const localDate = new Date(
-    date.toLocaleString("en-US", { timeZone: userTimeZone })
-  );
-  const now = new Date();
-  const diffInSeconds = Math.floor(
-    (now.getTime() - localDate.getTime()) / 1000
-  );
-
-  if (diffInSeconds < 60) return "just now";
-  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
-  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
-  if (diffInSeconds < 604800)
-    return `${Math.floor(diffInSeconds / 86400)}d ago`;
-  return `${Math.floor(diffInSeconds / 604800)}w ago`;
-}
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,

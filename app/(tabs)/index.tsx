@@ -1,14 +1,15 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { BACKEND_URL } from "@env";
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect } from 'expo-router';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { LinearGradient } from "expo-linear-gradient";
+import { router, useFocusEffect } from "expo-router";
 import {
   BookOpen,
   Bot,
   Camera,
   Cloud,
   MapPin,
-  Users
+  Users,
 } from "lucide-react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -19,21 +20,21 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import Animated, {
   FadeInDown,
   FadeInRight,
-  FadeInUp
+  FadeInUp,
 } from "react-native-reanimated";
 import useGeolocation from "../../hooks/useGeolocation";
 
-const { width } = Dimensions.get('window');
+const { width } = Dimensions.get("window");
 
 const STORAGE_KEYS = {
-  USER_DATA: '@user_data',
-  USER_SESSION: '@user_session',
-  USER_TOKEN: '@user_token',
+  USER_DATA: "@user_data",
+  USER_SESSION: "@user_session",
+  USER_TOKEN: "@user_token",
 };
 
 // User data interface (unchanged)
@@ -53,50 +54,49 @@ export default function HomeScreen() {
   const [weatherData, setWeatherData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [userData, setUserData] = useState<UserData | null>(null);
-  const [displayName, setDisplayName] = useState('Guest User');
-  
-    // --- FIX APPLIED HERE ---
-    // This hook will run the loadUserData function every time the screen comes into focus.
-    // It also runs on the initial mount, so it replaces both of your previous useEffect hooks.
-    useFocusEffect(
-      useCallback(() => {
-        loadUserData();
-      }, [])
-    );
-  
-    const loadUserData = async () => {
-      try {
-        setLoading(true);
-        const userDataString = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
-  
-        if (userDataString) {
-          const parsedData: UserData = JSON.parse(userDataString);
-          setUserData(parsedData);
-  
-          // Set display name with fallback logic
-          if (parsedData.fullName) {
-            setDisplayName(parsedData.fullName);
-          } else if (parsedData.firstName && parsedData.lastName) {
-            setDisplayName(`${parsedData.firstName} ${parsedData.lastName}`);
-          } else if (parsedData.firstName) {
-            setDisplayName(parsedData.firstName);
-          } else if (parsedData.email) {
-            // Use email username as fallback
-            setDisplayName(parsedData.email.split('@')[0]);
-          }
-  
-          console.log('✅ User data loaded:', parsedData);
-        } else {
-          console.log('⚠️ No user data found in storage');
-          setDisplayName('Guest User');
+  const [displayName, setDisplayName] = useState("Guest User");
+
+  // --- FIX APPLIED HERE ---
+  // This hook will run the loadUserData function every time the screen comes into focus.
+  // It also runs on the initial mount, so it replaces both of your previous useEffect hooks.
+  useFocusEffect(
+    useCallback(() => {
+      loadUserData();
+    }, [])
+  );
+
+  const loadUserData = async () => {
+    try {
+      setLoading(true);
+      const userDataString = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
+
+      if (userDataString) {
+        const parsedData: UserData = JSON.parse(userDataString);
+        setUserData(parsedData);
+
+        // Set display name with fallback logic
+        if (parsedData.fullName) {
+          setDisplayName(parsedData.fullName);
+        } else if (parsedData.firstName && parsedData.lastName) {
+          setDisplayName(`${parsedData.firstName} ${parsedData.lastName}`);
+        } else if (parsedData.firstName) {
+          setDisplayName(parsedData.firstName);
+        } else if (parsedData.email) {
+          // Use email username as fallback
+          setDisplayName(parsedData.email.split("@")[0]);
         }
-      } catch (error) {
-        console.error('❌ Error loading user data:', error);
-      } finally {
-        setLoading(false);
+
+        console.log("✅ User data loaded:", parsedData);
+      } else {
+        console.log("⚠️ No user data found in storage");
+        setDisplayName("Guest User");
       }
-    };
-  
+    } catch (error) {
+      console.error("❌ Error loading user data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     const fetchWeather = async () => {
@@ -117,11 +117,9 @@ export default function HomeScreen() {
     fetchWeather();
   }, [location]);
 
-
-
   return (
     <SafeAreaView style={styles.container}>
-      <ScrollView 
+      <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
@@ -132,26 +130,26 @@ export default function HomeScreen() {
         </Animated.View>
 
         {/* Stats Grid */}
-        <Animated.View 
+        <Animated.View
           entering={FadeInUp.delay(200).duration(600).springify()}
           style={styles.statsContainer}
         >
           <EnhancedStatCard
             value="156"
             label="Diagnoses"
-            gradient={['rgba(16, 185, 129, 0.1)', 'rgba(16, 185, 129, 0.05)']}
+            gradient={["rgba(16, 185, 129, 0.1)", "rgba(16, 185, 129, 0.05)"]}
             delay={0}
           />
           <EnhancedStatCard
             value="89%"
             label="Accuracy Rate"
-            gradient={['rgba(245, 158, 11, 0.1)', 'rgba(245, 158, 11, 0.05)']}
+            gradient={["rgba(245, 158, 11, 0.1)", "rgba(245, 158, 11, 0.05)"]}
             delay={100}
           />
           <EnhancedStatCard
             value="2.3k"
             label="Community"
-            gradient={['rgba(59, 130, 246, 0.1)', 'rgba(59, 130, 246, 0.05)']}
+            gradient={["rgba(59, 130, 246, 0.1)", "rgba(59, 130, 246, 0.05)"]}
             delay={200}
           />
         </Animated.View>
@@ -159,10 +157,9 @@ export default function HomeScreen() {
         {/* Main Content Grid */}
         <View style={styles.mainGrid}>
           {/* Left Column - Chart and Modules */}
-          
 
           {/* Right Column - Weather */}
-          <Animated.View 
+          <Animated.View
             entering={FadeInRight.delay(500).duration(600).springify()}
             style={styles.weatherColumn}
           >
@@ -172,19 +169,27 @@ export default function HomeScreen() {
                 <View style={{ marginLeft: 8 }}>
                   <Text style={styles.weatherSubtitle}>Current Location</Text>
                   <Text style={styles.weatherLocation}>
-                    {location ? `${location.latitude.toFixed(3)}, ${location.longitude.toFixed(3)}` : "Unknown"}
+                    {location
+                      ? `${location.latitude.toFixed(
+                          3
+                        )}, ${location.longitude.toFixed(3)}`
+                      : "Unknown"}
                   </Text>
                 </View>
               </View>
 
               {loading ? (
-                <ActivityIndicator color="#10b981" size="large" style={{ marginTop: 20 }} />
+                <ActivityIndicator
+                  color="#10b981"
+                  size="large"
+                  style={{ marginTop: 20 }}
+                />
               ) : weatherData ? (
                 <View style={styles.weatherContent}>
                   <Text style={styles.temperature}>
                     {weatherData.current_temperature?.toFixed(1)}°C
                   </Text>
-                  
+
                   <View style={styles.weatherMeta}>
                     <Cloud color="#6b7280" size={20} />
                     <Text style={styles.weatherMetaText}>
@@ -194,7 +199,9 @@ export default function HomeScreen() {
 
                   <View style={styles.weatherGrid}>
                     <View style={styles.weatherMiniCard}>
-                      <Text style={styles.weatherMiniLabel}>Rain Precipitation</Text>
+                      <Text style={styles.weatherMiniLabel}>
+                        Rain Precipitation
+                      </Text>
                       <Text style={styles.weatherMiniValue}>
                         {weatherData.current_rain} %
                       </Text>
@@ -216,7 +223,9 @@ export default function HomeScreen() {
                   </Text>
                 </View>
               ) : (
-                <Text style={styles.weatherError}>Weather data not available</Text>
+                <Text style={styles.weatherError}>
+                  Weather data not available
+                </Text>
               )}
             </View>
           </Animated.View>
@@ -229,85 +238,108 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.modulesGrid}>
-            <TouchableOpacity onPress={()=>{router.push("/(diagnosis)")}}>
-            <EnhancedModuleCard
-              title="Plant Diagnosis"
-              desc="Upload or scan leaves"
-              color="#10b981"
-              icon={<Camera color="#fff" size={28} />}
-              onPress={() => router.push("/(diagnosis)")}
-              delay={700}
-            />
+            <TouchableOpacity
+              onPress={() => {
+                router.push("/(diagnosis)");
+              }}
+            >
+              <EnhancedModuleCard
+                title="Plant Diagnosis"
+                desc="Upload or scan leaves"
+                color="#10b981"
+                icon={<Camera color="#fff" size={28} />}
+                onPress={() => router.push("/(diagnosis)")}
+                delay={700}
+              />
             </TouchableOpacity>
-            <TouchableOpacity onPress={()=>{router.push("/(forum)")}}>
             <EnhancedModuleCard
               title="Community"
               desc="Connect with experts"
               color="#3b82f6"
               icon={<Users color="#fff" size={28} />}
-              onPress={() => router.push("/(tabs)/community")}
+              onPress={() => router.push("/(forum)/index")}
               delay={750}
             />
+            <TouchableOpacity
+              onPress={() => {
+                router.push("/(disease)");
+              }}
+            >
+              <EnhancedModuleCard
+                title="Disease Info"
+                desc="Comprehensive database"
+                color="#f97316"
+                icon={<BookOpen color="#fff" size={28} />}
+                onPress={() => router.push("/(disease)")}
+                delay={800}
+              />
             </TouchableOpacity>
-            <TouchableOpacity onPress={()=>{router.push("/(disease)")}}>
-            <EnhancedModuleCard
-              title="Disease Info"
-              desc="Comprehensive database"
-              color="#f97316"
-              icon={<BookOpen color="#fff" size={28} />}
-              onPress={() => router.push("/(disease)")}
-              delay={800}
-            />
+            <TouchableOpacity
+              onPress={() => {
+                router.push("/(weather)/forecast");
+              }}
+            >
+              <EnhancedModuleCard
+                title="Weather"
+                desc="7-day forecast"
+                color="#22c55e"
+                icon={<Cloud color="#fff" size={28} />}
+                onPress={() => router.push("/(weather)/forecast")}
+                delay={850}
+              />
             </TouchableOpacity>
-            <TouchableOpacity onPress={()=>{router.push("/(weather)/forecast")}}>
-            <EnhancedModuleCard
-              title="Weather"
-              desc="7-day forecast"
-              color="#22c55e"
-              icon={<Cloud color="#fff" size={28} />}
-              onPress={() => router.push("/(weather)/forecast")}
-              delay={850}
-            />
+            <TouchableOpacity
+              onPress={() => {
+                router.push("/(history)");
+              }}
+            >
+              <EnhancedModuleCard
+                title="My History"
+                desc="Past diagnoses"
+                color="#14b8a6"
+                icon={<BookOpen color="#fff" size={28} />}
+                onPress={() => router.push("/(weather)/index")}
+                delay={900}
+              />
             </TouchableOpacity>
-            <TouchableOpacity onPress={()=>{router.push("/(history)")}}>
-            <EnhancedModuleCard
-              title="My History"
-              desc="Past diagnoses"
-              color="#14b8a6"
-              icon={<BookOpen color="#fff" size={28} />}
-              onPress={() => router.push("/(weather)/index")}
-              delay={900}
-            />
-            </TouchableOpacity>
-            <TouchableOpacity onPress={()=>{router.push("/(chat)")}}>
-            <EnhancedModuleCard
-              title="Chatbot"
-              desc="AI assistant"
-              color="#f59e0b"
-              icon={<Bot color="#fff" size={28} />}
-              onPress={() => router.push("/(chat)")}
-              delay={950}
-            />
+            <TouchableOpacity
+              onPress={() => {
+                router.push("/(chat)");
+              }}
+            >
+              <EnhancedModuleCard
+                title="Chatbot"
+                desc="AI assistant"
+                color="#f59e0b"
+                icon={<Bot color="#fff" size={28} />}
+                onPress={() => router.push("/(chat)")}
+                delay={950}
+              />
             </TouchableOpacity>
           </View>
         </Animated.View>
       </ScrollView>
-
-      
     </SafeAreaView>
   );
 }
 
 // Enhanced Stat Card Component
-const EnhancedStatCard = ({ value, label, gradient, delay }) => (
-  <Animated.View 
+const EnhancedStatCard = ({
+  value,
+  label,
+  gradient,
+  delay,
+}: {
+  value: any;
+  label: any;
+  gradient: any;
+  delay: any;
+}) => (
+  <Animated.View
     entering={FadeInUp.delay(delay).duration(600).springify()}
     style={styles.statCard}
   >
-    <LinearGradient
-      colors={gradient}
-      style={styles.statGradient}
-    >
+    <LinearGradient colors={gradient} style={styles.statGradient}>
       <View style={styles.statContent}>
         <View>
           <Text style={styles.statLabel}>{label}</Text>
@@ -319,32 +351,47 @@ const EnhancedStatCard = ({ value, label, gradient, delay }) => (
 );
 
 // Enhanced Module Card Component
-const EnhancedModuleCard = ({ title, desc, color, icon, onPress, delay }) => (
-  <Animated.View 
-    entering={FadeInUp.delay(delay).duration(600).springify()}
-    style={styles.moduleCard}
-  >
-    <View style={styles.moduleContent}>
-      <View style={[styles.moduleIcon, { backgroundColor: color }]}>
-        {icon}
+const EnhancedModuleCard = ({
+  title,
+  desc,
+  color,
+  icon,
+  onPress,
+  delay,
+}: {
+  title: string;
+  desc: string;
+  color: string;
+  icon: any;
+  onPress: any;
+  delay: any;
+}) => (
+  <TouchableOpacity onPress={onPress}>
+    <Animated.View
+      entering={FadeInUp.delay(delay).duration(600).springify()}
+      style={styles.moduleCard}
+    >
+      <View style={styles.moduleContent}>
+        <View style={[styles.moduleIcon, { backgroundColor: color }]}>
+          {icon}
+        </View>
+        <Text style={styles.moduleTitle}>{title}</Text>
+        <Text style={styles.moduleDesc}>{desc}</Text>
+        <View style={styles.moduleButton}></View>
       </View>
-      <Text style={styles.moduleTitle}>{title}</Text>
-      <Text style={styles.moduleDesc}>{desc}</Text>
-      <View style={styles.moduleButton}>
-      </View>
-    </View>
-  </Animated.View>
+    </Animated.View>
+  </TouchableOpacity>
 );
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: "#ffffff" 
+  container: {
+    flex: 1,
+    backgroundColor: "#ffffff",
   },
-  scroll: { 
-    padding: 20, 
-    paddingTop: 60, 
-    paddingBottom: 50 
+  scroll: {
+    padding: 20,
+    paddingTop: 60,
+    paddingBottom: 50,
   },
   greeting: {
     fontSize: 28,
@@ -358,7 +405,7 @@ const styles = StyleSheet.create({
     color: "#1f2937",
     marginBottom: 24,
   },
-  
+
   // Stats
   statsContainer: {
     flexDirection: "row",

@@ -1,9 +1,10 @@
 import axios from "axios";
 //import qs from "qs";
 import { PostCreateSchema, PostUpdateSchema } from "@/types/forum";
+
+import { getToken, getUserId } from "@/utils/user";
 // eslint-disable-next-line import/no-unresolved
 import { BACKEND_URL } from "@env";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import mime from "mime";
@@ -15,13 +16,14 @@ console.log("Forum Service URL:", FORUM_URL);
 console.log("Auth Service URL:", AUTH_URL);
 
 export const getLatestPosts = async (start: number, limit: number) => {
-  console.log("Fetching latest posts from:", FORUM_URL);
   try {
+    const token = await getToken();
     const response = await axios.get(`${FORUM_URL}/post/latest`, {
       params: { start, limit },
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     //console.log(response);
@@ -34,10 +36,12 @@ export const getLatestPosts = async (start: number, limit: number) => {
 
 export const getLatestPostCount = async () => {
   try {
+    const token = await getToken();
     const response = await axios.get(`${FORUM_URL}/post/latest/count`, {
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     return response.data;
@@ -49,10 +53,12 @@ export const getLatestPostCount = async () => {
 
 export const createPost = async (postData: PostCreateSchema) => {
   try {
+    const token = await getToken();
     const response = await axios.post(`${FORUM_URL}/post`, postData, {
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     //Alert.alert("Post created successfully!");
@@ -66,10 +72,12 @@ export const createPost = async (postData: PostCreateSchema) => {
 
 export const getPostById = async (postId: string) => {
   try {
+    const token = await getToken();
     const response = await axios.get(`${FORUM_URL}/post/${postId}`, {
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     return response.data;
@@ -85,13 +93,17 @@ export const updatePost = async (
   postData: PostUpdateSchema
 ) => {
   try {
+    const token = await getToken();
+    const user_id = await getUserId();
+
     const response = await axios.put(`${FORUM_URL}/post/${postId}`, postData, {
       params: {
-        user_id: (await AsyncStorage.getItem("user_id")) || "testUser",
+        user_id: user_id || "testUser",
       }, // replace with actual user ID
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     Alert.alert("Post updated successfully!");
@@ -105,13 +117,17 @@ export const updatePost = async (
 
 export const deletePost = async (postId: string) => {
   try {
+    const token = await getToken();
+    const user_id = await getUserId();
+
     const response = await axios.delete(`${FORUM_URL}/post/${postId}`, {
       params: {
-        user_id: (await AsyncStorage.getItem("user_id")) || "testUser",
+        user_id: user_id || "testUser",
       }, // Replace with actual user ID
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     Alert.alert("Post deleted successfully!");
@@ -169,10 +185,12 @@ export const uploadPostImages = async (
   }
 
   try {
+    const token = await getToken();
     const response = await axios.post(`${FORUM_URL}/upload/json`, body, {
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
 
@@ -192,11 +210,13 @@ export const uploadPostImages = async (
 
 export const deletePostImages = async (image_urls: string[]) => {
   try {
+    const token = await getToken();
     const response = await axios.delete(`${FORUM_URL}/upload`, {
       data: { image_urls },
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     //Alert.alert("Images deleted successfully!");
@@ -214,11 +234,13 @@ export const searchPosts = async (
   limit: number
 ) => {
   try {
+    const token = await getToken();
     const response = await axios.get(`${FORUM_URL}/post/filter`, {
       params: { query, start, limit },
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     return response.data;
@@ -231,11 +253,13 @@ export const searchPosts = async (
 
 export const getSearchPostCount = async (query: string) => {
   try {
+    const token = await getToken();
     const response = await axios.get(`${FORUM_URL}/post/filter/count`, {
       params: { query },
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     return response.data;
@@ -252,11 +276,13 @@ export const deepSearchPosts = async (
   limit: number
 ) => {
   try {
+    const token = await getToken();
     const response = await axios.get(`${FORUM_URL}/post/search`, {
       params: { query, start, limit },
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     return response.data;
@@ -269,11 +295,13 @@ export const deepSearchPosts = async (
 
 export const getDeepSearchPostCount = async (query: string) => {
   try {
+    const token = await getToken();
     const response = await axios.get(`${FORUM_URL}/post/search/count`, {
       params: { query },
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
       },
     });
     return response.data;
@@ -291,6 +319,7 @@ export const getAuthorDetails = async (author_id: string) => {
       "https://www.gravatar.com/avatar/00000000000000000000000000000000?d=mp&f=y",
   };
   try {
+    const token = await getToken();
     const response = await axios.post(
       `${AUTH_URL}/get-user`,
       { user_id: author_id }, //"ae07946a-1229-4694-959b-f040c26840a3"
@@ -298,6 +327,7 @@ export const getAuthorDetails = async (author_id: string) => {
         withCredentials: true,
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
       }
     );
