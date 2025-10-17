@@ -1,287 +1,7 @@
-// import ModuleCard from "@/components/dashboard/ModuleCard";
-// import StatCard from "@/components/dashboard/StatCard";
-// import { BACKEND_URL } from "@env";
-// import * as FileSystem from "expo-file-system";
-// import * as ImagePicker from "expo-image-picker";
-// import { router } from "expo-router";
-// import {
-//   BookOpen,
-//   Bot,
-//   Camera,
-//   Cloud,
-//   Droplets,
-//   MapPin,
-//   Sprout,
-//   Thermometer,
-//   Users
-// } from "lucide-react-native";
-// import React, { useEffect, useState } from "react";
-// import {
-//   ActivityIndicator,
-//   Alert,
-//   SafeAreaView,
-//   ScrollView,
-//   StyleSheet,
-//   Text,
-//   View
-// } from "react-native";
-// import useGeolocation from "../../hooks/useGeolocation";
-
-// const IMAGE_UPLOAD_SERVICE_URL = `${BACKEND_URL}/upload`;
-
-// export default function HomeScreen() {
-//   const { location, error: locationError } = useGeolocation();
-//   const [weatherData, setWeatherData] = useState<any>(null);
-//   const [loading, setLoading] = useState(true);
-
-//   useEffect(() => {
-//     const fetchWeather = async () => {
-//       try {
-//         if (!location) return;
-//         setLoading(true);
-//         const res = await fetch(
-//           `${BACKEND_URL}/weather/current?latitude=${location.latitude}&longitude=${location.longitude}`
-//         );
-//         const data = await res.json();
-//         setWeatherData(data.data);
-//       } catch (err) {
-//         console.error(err);
-//       } finally {
-//         setLoading(false);
-//       }
-//     };
-//     fetchWeather();
-//   }, [location]);
-
-//   // ---------- Upload logic ----------
-//   const uploadImage = async (uri: string) => {
-//     try {
-//       const fileInfo = await FileSystem.getInfoAsync(uri);
-//       if (!fileInfo.exists) throw new Error("File not found.");
-
-//       const formData = new FormData();
-//       formData.append("file", {
-//         uri,
-//         name: "upload.jpg",
-//         type: "image/jpeg",
-//       } as any);
-//       if (location) {
-//         formData.append("latitude", location.latitude.toString());
-//         formData.append("longitude", location.longitude.toString());
-//       }
-
-//       const response = await fetch(`${IMAGE_UPLOAD_SERVICE_URL}/api/v1/upload`, {
-//         method: "POST",
-//         headers: { "Content-Type": "multipart/form-data" },
-//         body: formData,
-//       });
-
-//       if (!response.ok) throw new Error(await response.text());
-//       const data = await response.json();
-//       router.push({
-//         pathname: "/(diagnosis)/prediction",
-//         params: { data: JSON.stringify(data) },
-//       });
-//     } catch (e) {
-//       console.error(e);
-//       Alert.alert("Upload Failed", "Please try again later.");
-//     }
-//   };
-
-//   // ---------- Camera / Gallery ----------
-//   const openCamera = async () => {
-//     const { status } = await ImagePicker.requestCameraPermissionsAsync();
-//     if (status !== "granted") {
-//       Alert.alert("Permission Denied", "Camera access is required.");
-//       return;
-//     }
-//     const result = await ImagePicker.launchCameraAsync({
-//       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-//       allowsEditing: true,
-//       quality: 1,
-//     });
-//     if (!result.canceled) uploadImage(result.assets[0].uri);
-//   };
-
-//   const openGallery = async () => {
-//     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-//     if (status !== "granted") {
-//       Alert.alert("Permission Denied", "Gallery access is required.");
-//       return;
-//     }
-//     const result = await ImagePicker.launchImageLibraryAsync({
-//       mediaTypes: ImagePicker.MediaTypeOptions.Images,
-//       allowsEditing: true,
-//       quality: 1,
-//     });
-//     if (!result.canceled) uploadImage(result.assets[0].uri);
-//   };
-
-//   // ---------- UI ----------
-//   return (
-//     <SafeAreaView style={styles.container}>
-//       <ScrollView contentContainerStyle={styles.scroll}>
-//         {/* Header */}
-//         <Text style={styles.heading}>Welcome to LeafScan</Text>
-
-//         {/* Weather Section */}
-//         <View style={styles.card}>
-//           <View style={styles.sectionHeader}>
-//             <MapPin color="#16a34a" size={20} />
-//             <Text style={styles.sectionTitle}>Current Location & Weather</Text>
-//           </View>
-
-//           {loading ? (
-//             <ActivityIndicator color="#16a34a" />
-//           ) : weatherData ? (
-//             <View style={styles.weatherGrid}>
-//               <WeatherItem
-//                 icon={<MapPin color="#16a34a" size={22} />}
-//                 label="Location"
-//                 value={`${location?.latitude?.toFixed(3)}, ${location?.longitude?.toFixed(3)}`}
-//               />
-//               <WeatherItem
-//                 icon={<Thermometer color="#f97316" size={22} />}
-//                 label="Temperature"
-//                 value={`${weatherData.current_temperature?.toFixed(1)}°C`}
-//               />
-//               <WeatherItem
-//                 icon={<Cloud color="#3b82f6" size={22} />}
-//                 label="Condition"
-//                 value={
-//                   weatherData.current_temperature > 30
-//                     ? "Sunny"
-//                     : weatherData.current_temperature > 25
-//                     ? "Partly Cloudy"
-//                     : "Cloudy"
-//                 }
-//               />
-//               <WeatherItem
-//                 icon={<Droplets color="#06b6d4" size={22} />}
-//                 label="Humidity"
-//                 value={`${weatherData.current_relative_humidity}%`}
-//               />
-//             </View>
-//           ) : (
-//             <Text style={styles.placeholder}>Weather data unavailable</Text>
-//           )}
-//         </View>
-
-//         {/* Statistics */}
-//         <View style={styles.statsGrid}>
-//           <StatCard value="156" label="Plants Diagnosed" />
-//           <StatCard value="89%" label="Accuracy Rate" />
-//           <StatCard value="2.3k" label="Community Members" />
-//         </View>
-
-//         {/* Explore Modules */}
-//         <View style={styles.sectionHeader}>
-//           <Sprout color="#16a34a" size={22} />
-//           <Text style={styles.sectionTitle}>Explore Modules</Text>
-//         </View>
-//         <View style={styles.modulesGrid}>
-//           <ModuleCard
-//             title="Plant Diagnosis"
-//             desc="Upload or scan leaves for AI detection"
-//             color="#16a34a"
-//             icon={<Camera color="#fff" size={26} />}
-//             onPress={() => router.push("/(diagnosis)")}
-//           />
-//           <ModuleCard
-//             title="Community"
-//             desc="Connect with experts & gardeners"
-//             color="#3b82f6"
-//             icon={<Users color="#fff" size={26} />}
-//             onPress={() => router.push("/(tabs)/community")}
-//           />
-//           <ModuleCard
-//             title="Diseases"
-//             desc="View current and forecast data"
-//             color="#ff6900"
-//             icon={<BookOpen color="#fff" size={26} />}
-//             onPress={() => router.push("/(disease)")}
-//           />
-//           <ModuleCard
-//             title="Weather"
-//             desc="View 7 day forecast in my area"
-//             color="#22c55e"
-//             icon={<Cloud color="#fff" size={26} />}
-//             onPress={() => router.push("/(weather)/index")}
-//           />
-//           <ModuleCard
-//             title="My History"
-//             desc="View my past plant disease diagnoses"
-//             color="#00bba7"
-//             icon={<BookOpen color="#fff" size={26} />}
-//             onPress={() => router.push("/(weather)/index")}
-//           />
-//           <ModuleCard
-//             title="Chatbot"
-//             desc="AI powered plant care assistant"
-//             color="#ff6900"
-//             icon={<Bot color="#fff" size={26} />}
-//             onPress={() => router.push("/(chat)")}
-//           />
-//         </View>
-//       </ScrollView>
-//     </SafeAreaView>
-//   );
-// }
-
-// const WeatherItem = ({ icon, label, value }) => (
-//   <View style={styles.weatherItem}>
-//     {icon}
-//     <View>
-//       <Text style={styles.weatherLabel}>{label}</Text>
-//       <Text style={styles.weatherValue}>{value}</Text>
-//     </View>
-//   </View>
-// );
-
-// const styles = StyleSheet.create({
-//   container: { flex: 1, backgroundColor: "#f9fafb" },
-//   scroll: { padding: 30, paddingTop:50, paddingBottom: 30 },
-//   heading: {
-//     fontSize: 28,
-//     fontWeight: "700",
-//     color: "#16a34a",
-//     marginBottom: 20,
-//   },
-//   card: {
-//     backgroundColor: "#fff",
-//     borderRadius: 16,
-//     padding: 16,
-//     marginBottom: 20,
-//     shadowColor: "#000",
-//     shadowOpacity: 0.05,
-//     shadowRadius: 4,
-//     elevation: 2,
-//   },
-//   sectionHeader: {
-//     flexDirection: "row",
-//     alignItems: "center",
-//     marginBottom: 12,
-//     gap: 8,
-//   },
-//   sectionTitle: { fontSize: 18, fontWeight: "600", color: "#1f2937" },
-//   weatherGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
-//   weatherItem: { flexDirection: "row", alignItems: "center", width: "48%", marginVertical: 6, gap: 8 },
-//   weatherLabel: { fontSize: 12, color: "#6b7280" },
-//   weatherValue: { fontSize: 15, fontWeight: "600", color: "#1f2937" },
-//   placeholder: { color: "#6b7280", textAlign: "center" },
-//   statsGrid: { flexDirection: "row", justifyContent: "space-between", marginBottom: 20 },
-//   modulesGrid: {
-//     flexDirection: "row",
-//     flexWrap: "wrap",
-//     justifyContent: "space-between",
-//     marginTop: 10,
-//   },
-//   startBtnText: { color: "#fff", fontWeight: "600" },
-// });
-
 import { BACKEND_URL } from "@env";
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from "expo-router";
+import { router, useFocusEffect } from 'expo-router';
 import {
   BookOpen,
   Bot,
@@ -290,7 +10,7 @@ import {
   MapPin,
   Users
 } from "lucide-react-native";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Dimensions,
@@ -310,10 +30,73 @@ import useGeolocation from "../../hooks/useGeolocation";
 
 const { width } = Dimensions.get('window');
 
+const STORAGE_KEYS = {
+  USER_DATA: '@user_data',
+  USER_SESSION: '@user_session',
+  USER_TOKEN: '@user_token',
+};
+
+// User data interface (unchanged)
+interface UserData {
+  id: string;
+  email: string;
+  fullName: string;
+  firstName: string;
+  lastName: string;
+  avatarUrl: string;
+  createdAt: string;
+  lastSignIn: string;
+}
+
 export default function HomeScreen() {
   const { location, error: locationError } = useGeolocation();
   const [weatherData, setWeatherData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [userData, setUserData] = useState<UserData | null>(null);
+  const [displayName, setDisplayName] = useState('Guest User');
+  
+    // --- FIX APPLIED HERE ---
+    // This hook will run the loadUserData function every time the screen comes into focus.
+    // It also runs on the initial mount, so it replaces both of your previous useEffect hooks.
+    useFocusEffect(
+      useCallback(() => {
+        loadUserData();
+      }, [])
+    );
+  
+    const loadUserData = async () => {
+      try {
+        setLoading(true);
+        const userDataString = await AsyncStorage.getItem(STORAGE_KEYS.USER_DATA);
+  
+        if (userDataString) {
+          const parsedData: UserData = JSON.parse(userDataString);
+          setUserData(parsedData);
+  
+          // Set display name with fallback logic
+          if (parsedData.fullName) {
+            setDisplayName(parsedData.fullName);
+          } else if (parsedData.firstName && parsedData.lastName) {
+            setDisplayName(`${parsedData.firstName} ${parsedData.lastName}`);
+          } else if (parsedData.firstName) {
+            setDisplayName(parsedData.firstName);
+          } else if (parsedData.email) {
+            // Use email username as fallback
+            setDisplayName(parsedData.email.split('@')[0]);
+          }
+  
+          console.log('✅ User data loaded:', parsedData);
+        } else {
+          console.log('⚠️ No user data found in storage');
+          setDisplayName('Guest User');
+        }
+      } catch (error) {
+        console.error('❌ Error loading user data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+  
 
   useEffect(() => {
     const fetchWeather = async () => {
@@ -334,18 +117,7 @@ export default function HomeScreen() {
     fetchWeather();
   }, [location]);
 
-  // Chart data for weekly diagnoses
-  const chartData = [
-    { day: "Mon", value: 12 },
-    { day: "Tue", value: 20 },
-    { day: "Wed", value: 15 },
-    { day: "Thu", value: 22 },
-    { day: "Fri", value: 17 },
-    { day: "Sat", value: 24 },
-    { day: "Sun", value: 19 },
-  ];
 
-  const maxValue = Math.max(...chartData.map(d => d.value));
 
   return (
     <SafeAreaView style={styles.container}>
@@ -356,7 +128,7 @@ export default function HomeScreen() {
         {/* Header */}
         <Animated.View entering={FadeInDown.duration(600).springify()}>
           <Text style={styles.greeting}>Welcome back</Text>
-          <Text style={styles.username}>Farmer</Text>
+          <Text style={styles.username}>{displayName}</Text>
         </Animated.View>
 
         {/* Stats Grid */}
@@ -387,38 +159,7 @@ export default function HomeScreen() {
         {/* Main Content Grid */}
         <View style={styles.mainGrid}>
           {/* Left Column - Chart and Modules */}
-          <View style={styles.leftColumn}>
-            {/* Weekly Chart */}
-            <Animated.View entering={FadeInRight.delay(400).duration(600).springify()}>
-              <View style={styles.chartCard}>
-                <View style={styles.chartHeader}>
-                  <View>
-                    <Text style={styles.chartSubtitle}>Weekly Diagnoses</Text>
-                    <Text style={styles.chartTitle}>Insights</Text>
-                  </View>
-                  <Text style={styles.chartUpdate}>Updated just now</Text>
-                </View>
-                
-                <View style={styles.chartContainer}>
-                  {chartData.map((item, index) => (
-                    <Animated.View 
-                      key={item.day}
-                      entering={FadeInUp.delay(600 + index * 50).duration(400).springify()}
-                      style={styles.barContainer}
-                    >
-                      <View style={styles.barWrapper}>
-                        <LinearGradient
-                          colors={['#10b981', 'rgba(16, 185, 129, 0.3)']}
-                          style={[styles.bar, { height: `${(item.value / maxValue) * 100}%` }]}
-                        />
-                      </View>
-                      <Text style={styles.barLabel}>{item.day}</Text>
-                    </Animated.View>
-                  ))}
-                </View>
-              </View>
-            </Animated.View>
-          </View>
+          
 
           {/* Right Column - Weather */}
           <Animated.View 
@@ -518,13 +259,13 @@ export default function HomeScreen() {
               delay={800}
             />
             </TouchableOpacity>
-            <TouchableOpacity onPress={()=>{router.push("/(weather)/index")}}>
+            <TouchableOpacity onPress={()=>{router.push("/(weather)/forecast")}}>
             <EnhancedModuleCard
               title="Weather"
               desc="7-day forecast"
               color="#22c55e"
               icon={<Cloud color="#fff" size={28} />}
-              onPress={() => router.push("/(weather)/index")}
+              onPress={() => router.push("/(weather)/forecast")}
               delay={850}
             />
             </TouchableOpacity>
@@ -552,19 +293,7 @@ export default function HomeScreen() {
         </Animated.View>
       </ScrollView>
 
-      {/* Floating Chatbot Button */}
-      <Animated.View 
-        entering={FadeInUp.delay(1000).duration(600).springify()}
-        style={styles.floatingButton}
-      >
-        <LinearGradient
-          colors={['#10b981', '#059669']}
-          style={styles.floatingGradient}
-        >
-          <Bot color="#fff" size={28} />
-        </LinearGradient>
-        <Text style={styles.floatingLabel}>Ask LeafScan</Text>
-      </Animated.View>
+      
     </SafeAreaView>
   );
 }
