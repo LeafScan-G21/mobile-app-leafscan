@@ -12,6 +12,8 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="(weather)" options={{ headerShown: false }} />
         <Stack.Screen name="(diagnosis)" options={{ headerShown: false }} />
+        <Stack.Screen name="(disease)" options={{ headerShown: false }} />
+        <Stack.Screen name="(chat)" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style="auto" />

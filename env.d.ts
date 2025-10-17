@@ -7,4 +7,6 @@ declare module "@env" {
   // export const PREDICTION_SERVICE_URL: string;
   // export const IMAGE_UPLOAD_SERVICE_URL: string;
   export const BACKEND_URL: string;
+  export const SUPABASE_URL: string;
+  export const SUPABASE_ANON_KEY: string;
 }
